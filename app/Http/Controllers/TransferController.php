@@ -281,7 +281,7 @@ class TransferController extends Controller
         $totalSurplus       = $transfers->sum('surplus');
         // Penampung sekarang: opening + setoran masuk - transfer keluar - admin fee (jika admin keluar dari penampung)
         // Penampung sekarang: opening + setoran masuk - transfer keluar - admin fee - surplus (tabungan)
-        $penampungNow       = $period->opening_penampung + $totalDeposited - $totalTransferred - $totalAdmin - $totalSurplus;
+        $penampungNow       = $period->opening_penampung + $totalDeposited - $totalTransferred - $totalSurplus;
 
         // Utilisasi: seberapa besar dari penampung sudah tersalurkan
         $utilisasiBar = ($period->opening_penampung + $totalDeposited) > 0

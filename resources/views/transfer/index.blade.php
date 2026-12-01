@@ -136,7 +136,6 @@
                 = {{ number_format($period->opening_penampung) }}
                 + {{ number_format($totalDeposited) }}
                 − {{ number_format($totalTransferred) }}
-                − {{ number_format($totalAdmin) }}
                 − {{ number_format($totalSurplus) }}
             </div>
         </div>
@@ -151,7 +150,6 @@
                     {{ number_format($period->opening_penampung) }}
                     + {{ number_format($totalDeposited) }}
                     − {{ number_format($totalTransferred) }}
-                    − {{ number_format($totalAdmin) }}
                     − {{ number_format($totalSurplus) }}
                 </div>
             </div>
