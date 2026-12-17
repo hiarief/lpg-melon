@@ -179,6 +179,7 @@
                     <th class="r" style="background:#fef9c3;">Surplus</th><th class="r">Tab Keluar</th>
                     <th class="r" style="background:#ede9fe;">Saldo Tab</th><th class="r">Saldo KAS</th><th class="r">Saldo BANK</th>
                     <th class="r" style="background:#dbeafe;">Net Total</th><th class="r">Growth</th><th class="r">Ops%</th>
+                    <th class="r" style="width:72px;">Net Kas (pergerakan)</th>
                 </tr>
             </thead>
             <tbody>
@@ -191,7 +192,7 @@
                     <td class="r">Rp {{ number_format($row['cfDeposits']) }}</td>
                     <td class="r" style="color:#1d4ed8;">{{ $row['cfAdminFees']>0?'Rp '.number_format($row['cfAdminFees']):'—' }}</td>
                     <td class="r">{{ $row['cfTransferred']>0?'Rp '.number_format($row['cfTransferred']):'—' }}</td>
-                    <td class="r" style="background:#fefce8;color:#b45309;font-weight:600;">{{ $row['cfSurplus']>0?'Rp '.number_format($row['cfSurplus']):'—' }}</td>
+                    <td style="background:#fefce8;color:#b45309;font-weight:600;">{{ $row['cfSurplus']>0?'Rp '.number_format($row['cfSurplus']):'—' }}</td>
                     <td class="r" style="color:#dc2626;">{{ $row['svOut']>0?'Rp '.number_format($row['svOut']):'—' }}</td>
                     <td class="r bold" style="background:#f5f3ff;color:{{ $row['svBalance']>=0?'#6d28d9':'#dc2626' }};">Rp {{ number_format($row['svBalance']) }}</td>
                     <td class="r" style="color:{{ $row['cfNetKas']>=0?'var(--melon-dark)':'#dc2626' }};">Rp {{ number_format($row['cfNetKas']) }}</td>
@@ -199,6 +200,7 @@
                     <td class="r bold" style="background:#eff6ff;color:{{ $row['cfNetTotal']>=0?'var(--melon-dark)':'#dc2626' }};">Rp {{ number_format($row['cfNetTotal']) }}</td>
                     <td class="r">@if($row['cfNetTotalGrowth']===null)<span class="growth-flat">—</span>@else<span class="{{ $row['cfNetTotalGrowth']>0?'growth-up':'growth-down' }}">{{ $row['cfNetTotalGrowth']>0?'▲':'▼' }} {{ abs($row['cfNetTotalGrowth']) }}%</span>@endif</td>
                     <td class="r">{{ $row['cfRasioOps'] }}%</td>
+                    <td class="r" style="color:{{ $row['profitKas']>=0?'var(--melon-dark)':'#dc2626' }};font-weight:600;">Rp {{ number_format($row['profitKas']) }}</td>
                 </tr>
                 @endforeach
             </tbody>
@@ -217,13 +219,69 @@
                     <td class="r">Rp {{ number_format($grand['cfBankBal']) }} <span style="font-weight:400;font-size:9px;">(kini)</span></td>
                     <td class="r bold">Rp {{ number_format($grand['cfNetTotalTerakhir']) }} <span style="font-weight:400;font-size:9px;">(kini)</span></td>
                     <td class="r"></td><td class="r"></td>
+                    <td class="r" style="color:{{ $grand['profitKas']>=0?'var(--melon-dark)':'#dc2626' }};font-weight:600;">Rp {{ number_format($grand['profitKas']) }}</td>
                 </tr>
             </tfoot>
         </table>
     </div>
 </div>
 
-{{-- TABEL 3: REKONSILIASI --}}
+{{-- TABEL 3: AKUMULASI PER PERIODE --}}
+<div class="s-card cmp-section">
+    <div class="s-card-header">📦 Akumulasi tiap Periode</div>
+    <div class="scroll-x">
+        <table class="mob-table">
+            <thead>
+                <tr>
+                    <th>Periode</th>
+                    <th class="r" style="background:#fef9c3;">TOTAL DO YANG HARUS DIBAYAR</th>
+                    <th class="r">TOTAL PENDAPATAN PENJUALAN</th>
+                    <th class="r" style="color:#dc2626;">TOTAL OPERASIONAL</th>
+                    <th class="r" style="color:#1d4ed8;">TOTAL ADMIN</th>
+                    <th class="r">TOTAL TF PENAMPUNG</th>
+                    <th class="r">TOTAL TF PENAMPUNG - TOTAL REKENING UTAMA</th>
+                    <th class="r" style="background:#fefce8;color:#b45309;font-weight:600;">TOTAL SURPLUS</th>
+                    <th class="r">TOTAL REKENING UTAMA - TOTAL DO YANG HARUS DIBAYAR</th>
+                    <th class="r">TOTAL REKENING UTAMA</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($rows as $row)
+                                <tr>
+                                    <td class="bold">{{ $row['label'] }}</td>
+                                    <td class="r" style="color:{{ $row['doReceivedHpp']>=0?'#1d4ed8':'#dc2626' }};">Rp {{ number_format($row['doReceivedHpp']) }}</td>
+                                    <td class="r" style="color:{{ $row['cfIncome']>=0?'#1d4ed8':'#dc2626' }};">Rp {{ number_format($row['cfIncome']) }}</td>
+                                    <td class="r" style="color:#dc2626;">Rp {{ number_format($row['cfExpense']) }}</td>
+                                    <td class="r" style="color:#1d4ed8;">Rp {{ number_format($row['cfAdminFees']) }}</td>
+                                    <td class="r" style="color:var(--melon-dark);">Rp {{ number_format($row['cfDeposits']) }}</td>
+                                    <td class="r" style="color:#1d4ed8;">Rp {{ number_format($row['cfDeposits'] - $row['cfTransferred']) }}</td>
+                                    <td class="r" style="background:#fefce8;color:#b45309;font-weight:600;">Rp {{ number_format($row['svBalance']) }}</td>
+                                    <td class="r" style="color:#1d4ed8;">Rp {{ number_format($row['cfTransferred'] - $row['doReceivedHpp']) }}</td>
+                                    <td class="r" style="color:{{ $row['cfTransferred']>=0?'#1d4ed8':'#dc2626' }};">Rp {{ number_format($row['cfTransferred']) }}</td>
+                                </tr>
+                                @empty
+                                <tr><td colspan="11" style="text-align:center;padding:24px;color:var(--text3);;">Belum ada data akumulasi.</td></tr>
+                                @endforelse
+            </tbody>
+            @if($rows->count()>0)
+            <tfoot>
+                <tr class="total-row">
+                    <td>TOTAL</td>
+                    <td class="r" style="color:#1d4ed8;">Rp {{ number_format($grand['doReceivedHpp']) }}</td>
+                    <td class="r" style="color:#1d4ed8;">Rp {{ number_format($grand['cfIncome']) }}</td>
+                    <td class="r" style="color:#dc2626;">Rp {{ number_format($grand['cfExpense']) }}</td>
+                    <td class="r" style="color:#1d4ed8;">Rp {{ number_format($grand['cfAdminFees']) }}</td>
+                    <td class="r" style="color:var(--melon-dark);;">Rp {{ number_format($grand['cfDeposits']) }}</td>
+                    <td class="r" style="color:#1d4ed8;">Rp {{ number_format($grand['cfDeposits'] - $grand['cfTransferred']) }}</td>
+                    <td class="r" style="background:#fefce8;color:#b45309;font-weight:600;">Rp {{ number_format($grand['svBalance']) }}</td>
+                    <td class="r" style="color:#1d4ed8;">Rp {{ number_format($grand['cfTransferred'] - $grand['doReceivedHpp']) }}</td>
+                    <td class="r" style="color:#1d4ed8;">Rp {{ number_format($grand['cfTransferred']) }}</td>
+                </tr>
+            </tfoot>
+            @endif
+        </table>
+    </div>
+</div>
 <div class="s-card cmp-section">
     <div class="s-card-header">🧮 Rekonsiliasi Penjualan vs Transfer</div>
     <div style="padding:6px 14px 0;font-size:10px;color:var(--text3);">Penjualan − TF Penampung − Admin TF − Ops − TF Rek Utama = Selisih</div>

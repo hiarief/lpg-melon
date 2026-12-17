@@ -96,6 +96,10 @@ class DistributionController extends Controller
             $s              = $this->buildSummaryData($customerTotals, $chartData, $daysInMonth);
             $cf             = $this->cashflowSummary->forPeriod($period);
 
+            // ── Penampung sekarang (mengurangi surplus, sesuai domain /transfer) ──
+            // opening_penampung + deposit − transfer − admin − surplus
+            $penampungNow   = $cf['openingPenampung'] + $cf['totalDeposits'] - $cf['totalTransferred'] - $cf['totalAdminFees'] - $cf['totalSurplus'];
+
             // ── Saving / Surplus ──
             $savings       = Saving::where('period_id', $period->id)->get();
             $savingIn      = (int) $savings->where('type', 'in')->sum('amount');
@@ -153,7 +157,7 @@ class DistributionController extends Controller
                 - $cf['totalAdminFees']
                 - $cf['totalExpense'];
 
-            $selisihPenampungVsRekeningUtama = $cf['totalDeposits'] - $cf['totalTransferred'];
+            $selisihPenampungVsRekeningUtama = $cf['totalDeposits'] - $cf['totalTransferred'] - $cf['totalSurplus'];
 
             $selisihMarginOpsAdminTf = $cf['totalMargin']
                 - $cf['totalExpense']
@@ -209,6 +213,7 @@ class DistributionController extends Controller
                 'svIn'      => $savingIn,
                 'svOut'     => $savingOut,
                 'svBalance' => $savingBalance,
+                'penampungNow' => $penampungNow,
 
                 // ── delivery order ──
                 'doReceivedQty'  => $doReceivedQty,
@@ -319,6 +324,7 @@ class DistributionController extends Controller
             'svIn'      => $rows->sum('svIn'),
             'svOut'     => $rows->sum('svOut'),
             'svBalance' => $rows->last()['svBalance'] ?? 0,
+            'penampungNow' => $rows->last()['penampungNow'] ?? 0,
 
             'doReceivedQty'  => $rows->sum('doReceivedQty'),
             'doCarryOverQty' => $rows->sum('doCarryOverQty'),
@@ -333,7 +339,7 @@ class DistributionController extends Controller
             'selisihDoReceivedVsTransfer' => $rows->sum('selisihDoReceivedVsTransfer'),
 
             'profitBersih'          => $rows->sum('profitBersih'),
-            'profitKas'             => $rows->last()['profitKas'] ?? 0,
+            'profitKas'             => $rows->sum('profitKas') ?? 0,
             'rekomendasiAmbil'      => $rows->last()['rekomendasiAmbil'] ?? 0,
             'totalUangDipegangKini' => $rows->last()['totalUangDipegang'] ?? 0,
             'totalKekayaanKini'     => $rows->last()['totalKekayaan'] ?? 0,
