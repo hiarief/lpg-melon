@@ -14,15 +14,16 @@
             <span class="badge u-bg-subtle u-c-text2 u-mt-4px">🔒 Tutup</span>
             @endif
         </div>
-        @if($period->status === 'open')
         <div class="u-d-flex u-gap-8px u-fxw-wrap">
+            <a href="{{ route('export', ['period_id' => $period->id]) }}" class="btn-primary btn-sm">📥 Export Excel</a>
+            @if($period->status === 'open')
             <a href="{{ route('periods.edit', $period) }}" class="btn-secondary btn-sm">✏️ Edit</a>
             <form method="POST" action="{{ route('periods.close', $period) }}" onsubmit="return confirm('Tutup periode {{ $period->label }}? Setelah ditutup tidak bisa dibuka kembali.')">
                 @csrf
                 <button type="submit" class="btn-danger btn-sm">🔒 Tutup</button>
             </form>
+            @endif
         </div>
-        @endif
     </div>
     @php $latest = \App\Models\Period::orderByDesc('year')->orderByDesc('month')->first(); @endphp
     @if($latest && $latest->id === $period->id)

@@ -229,7 +229,6 @@ class ExportController extends Controller
         $totalModal  = $totalDist * 16000;
         $grossMargin = $totalSales - $totalModal;
         $totalExpense = DailyExpense::where('period_id', $period->id)->sum('amount');
-        $totalDeposits = CourierDeposit::where('period_id', $period->id)->sum('amount');
         $totalTransferred = AccountTransfer::where('period_id', $period->id)->sum('amount');
         $penampung = $period->penampungBalance();
         $pemakaian = $period->penampungWithdrawals()->sum('amount');
@@ -243,7 +242,7 @@ class ExportController extends Controller
             ['Modal Tabung (×Rp16.000)',        '(' . $this->rp($totalModal) . ')', 'red'],
             ['Gross Margin',                    $this->rp($grossMargin),    'green'],
             ['Total Pengeluaran Operasional',   '(' . $this->rp($totalExpense) . ')', 'red'],
-            ['Net Cashflow',                    $this->rp($totalSales - $totalExpense - $totalDeposits), 'blue'],
+            ['Saldo Kas Akhir',                 $this->rp($period->cashBalance()), 'blue'],
             ['Saldo Rek Penampung Saat Ini',    $this->rp($penampung),      'blue'],
             ['Saldo Tabungan (Surplus)',         $this->rp($savingsBal),    'yellow'],
         ];
@@ -515,10 +514,10 @@ class ExportController extends Controller
             }
         }
 
-        // Penjualan (uang masuk)
+        // Uang masuk: hanya yang sudah dibayar customer, sama dengan halaman Cashflow
         $salesByDay = Distribution::where('period_id', $period->id)
-            ->selectRaw('dist_date, SUM(qty * price_per_unit) as total')
-            ->groupBy('dist_date')->orderBy('dist_date')->get();
+            ->selectRaw('dist_date, SUM(paid_amount) as total')
+            ->groupBy('dist_date')->havingRaw('SUM(paid_amount) <> 0')->orderBy('dist_date')->get();
 
         $r++;
         $ws->setCellValue("B$r", '── UANG MASUK ──');
@@ -527,7 +526,7 @@ class ExportController extends Controller
 
         foreach ($salesByDay as $sd) {
             $ws->setCellValue("A$r", '-');
-            $ws->setCellValue("B$r", 'Penjualan Gas');
+            $ws->setCellValue("B$r", 'Pembayaran Penjualan Gas');
             $ws->setCellValue("C$r", \Carbon\Carbon::parse($sd->dist_date)->format('d/m/Y'));
             $ws->setCellValue("D$r", $sd->total);
             $this->money($ws, "D$r");
@@ -548,6 +547,7 @@ class ExportController extends Controller
         foreach (['A','B','C','D','E','F','G','H'] as $col) {
             $ws->getColumnDimension($col)->setWidth(16);
         }
+        $ws->getColumnDimension('F')->setWidth(22);
         $ws->getColumnDimension('H')->setWidth(35);
 
         $this->styleTitle($ws, 'A1', "TRANSFER & SETORAN — {$period->label}");
@@ -560,7 +560,7 @@ class ExportController extends Controller
         $ws->getStyle("A$r")->getFont()->setBold(true)->setSize(11)->getColor()->setARGB('FF1565C0');
         $r++;
 
-        foreach (['No','Kurir','Tanggal','Nominal','Admin','Bersih','No. Ref','Catatan'] as $i => $h) {
+        foreach (['No','Kurir','Tanggal','Nominal','Admin','Diterima Penampung','No. Ref','Catatan'] as $i => $h) {
             $col = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($i+1);
             $ws->setCellValue("{$col}$r", $h);
         }
@@ -575,7 +575,8 @@ class ExportController extends Controller
             $ws->setCellValue("C$r", $dep->deposit_date->format('d/m/Y'));
             $ws->setCellValue("D$r", $dep->amount);
             $ws->setCellValue("E$r", $dep->admin_fee);
-            $ws->setCellValue("F$r", $dep->net_amount);
+            // Admin dibayar kurir di luar setoran, jadi penampung menerima nominal penuh
+            $ws->setCellValue("F$r", $dep->amount);
             $ws->setCellValue("G$r", $dep->reference_no);
             $ws->setCellValue("H$r", $dep->notes);
             $this->money($ws, "D$r:F$r");
