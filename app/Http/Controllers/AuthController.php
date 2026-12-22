@@ -7,6 +7,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -25,14 +27,25 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
+        // Maksimal 5 kali gagal per menit untuk tiap username dari alamat yang sama
+        $key = 'login:' . Str::lower($request->username) . '|' . $request->ip();
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return back()
+                ->withInput(['username' => $request->username])
+                ->withErrors(['username' => 'Terlalu banyak percobaan. Coba lagi dalam ' . RateLimiter::availableIn($key) . ' detik.']);
+        }
+
         $credentials = [
             'username' => $request->username,
             'password' => $request->password,
         ];
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            RateLimiter::clear($key);
             $request->session()->regenerate();
             return redirect()->intended(route('home'));
         }
+
+        RateLimiter::hit($key, 60);
 
         return back()
             ->withInput(['username' => $request->username])

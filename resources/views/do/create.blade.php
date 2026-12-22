@@ -47,7 +47,8 @@
             <div>
                 <label class="field-label-dox">Tanggal DO *</label>
                 <input type="date" name="do_date"
-                    value="{{ isset($do) ? $do->do_date->format('Y-m-d') : old('do_date', date('Y-m-d')) }}"
+                    value="{{ isset($do) ? $do->do_date->format('Y-m-d') : old('do_date', $period->defaultDate()) }}"
+                    min="{{ $period->firstDate() }}" max="{{ $period->lastDate() }}"
                     class="field-input-dox" required>
             </div>
 

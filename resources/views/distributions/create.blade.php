@@ -44,7 +44,8 @@
                 <div>
                     <label class="field-label">Tanggal</label>
                     <input type="date" name="dist_date"
-                        value="{{ isset($distribution) ? $distribution->dist_date->format('Y-m-d') : old('dist_date', date('Y-m-d')) }}"
+                        value="{{ isset($distribution) ? $distribution->dist_date->format('Y-m-d') : old('dist_date', $period->defaultDate()) }}"
+                        min="{{ ($distribution->period ?? $period)->firstDate() }}" max="{{ ($distribution->period ?? $period)->lastDate() }}"
                         class="field-input" required>
                 </div>
             </div>

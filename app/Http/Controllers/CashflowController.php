@@ -23,7 +23,7 @@ class CashflowController extends Controller
 
     public function index(Request $request)
     {
-        $period  = Period::findOrFail($request->period_id ?? Period::current()?->id);
+        $period  = Period::resolve($request->period_id);
         $periods = Period::orderByDesc('year')->orderByDesc('month')->get();
 
         $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $period->month, $period->year);
@@ -142,7 +142,7 @@ class CashflowController extends Controller
     {
         $validated = $request->validate([
             'period_id'    => 'required|exists:periods,id',
-            'expense_date' => 'required|date',
+            'expense_date' => Period::dateRules($request->period_id),
             'category'     => 'required|in:' . implode(',', array_keys(DailyExpense::$categoryLabels)),
             'amount'       => 'required|integer|min:1',
             'description'  => 'nullable|string|max:255',
@@ -160,7 +160,7 @@ class CashflowController extends Controller
     {
         $validated = $request->validate([
             'period_id'          => 'required|exists:periods,id',
-            'expense_date'       => 'required|date',
+            'expense_date'       => Period::dateRules($request->period_id),
             'rows'               => 'required|array|min:1',
             'rows.*.category'    => 'required|in:' . implode(',', array_keys(DailyExpense::$categoryLabels)),
             'rows.*.amount'      => 'required|integer|min:1',
@@ -188,7 +188,7 @@ class CashflowController extends Controller
     public function update(Request $request, DailyExpense $expense)
     {
         $validated = $request->validate([
-            'expense_date' => 'required|date',
+            'expense_date' => Period::dateRules($expense->period_id),
             'category'     => 'required|in:' . implode(',', array_keys(DailyExpense::$categoryLabels)),
             'amount'       => 'required|integer|min:1',
             'description'  => 'nullable|string|max:255',

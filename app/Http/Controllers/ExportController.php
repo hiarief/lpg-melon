@@ -37,6 +37,8 @@ class ExportController extends Controller
 
     public function export(Request $request)
     {
+        $period = Period::resolve($request->period_id);
+
         // ── Fix #3: Naikkan batas memory & waktu eksekusi ─────────────
         ini_set('memory_limit', '256M');
         set_time_limit(120);
@@ -47,9 +49,6 @@ class ExportController extends Controller
         while (ob_get_level() > 0) {
             ob_end_clean();
         }
-
-        $periodId = $request->period_id ?? Period::current()?->id;
-        $period   = Period::findOrFail($periodId);
 
         // ── Bangun spreadsheet (semua logika sama persis) ─────────────
         $spreadsheet = new Spreadsheet();

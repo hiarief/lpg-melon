@@ -39,7 +39,7 @@
                 <div class="u-d-grid u-gtc-1fr_1fr u-gap-10px">
                     <div>
                         <label class="field-label">Tanggal</label>
-                        <input type="date" name="expense_date" value="{{ date('Y-m-d') }}" class="field-input" required>
+                        <input type="date" name="expense_date" value="{{ $period->defaultDate() }}" min="{{ $period->firstDate() }}" max="{{ $period->lastDate() }}" class="field-input" required>
                     </div>
                     <div>
                         <label class="field-label">Kategori</label>
@@ -83,7 +83,7 @@
 
                 <div class="u-mb-12px u-maxw-240px">
                     <label class="field-label">Tanggal (berlaku untuk semua baris)</label>
-                    <input type="date" name="expense_date" value="{{ date('Y-m-d') }}" class="field-input" required>
+                    <input type="date" name="expense_date" value="{{ $period->defaultDate() }}" min="{{ $period->firstDate() }}" max="{{ $period->lastDate() }}" class="field-input" required>
                 </div>
 
                 <div class="scroll-x u-mb-10px">

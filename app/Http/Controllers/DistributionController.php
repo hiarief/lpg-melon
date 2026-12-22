@@ -25,7 +25,7 @@ class DistributionController extends Controller
 
     public function index(Request $request)
     {
-        $period  = Period::findOrFail($request->period_id ?? Period::current()?->id);
+        $period  = Period::resolve($request->period_id);
         $periods = Period::orderByDesc('year')->orderByDesc('month')->get();
 
         $distributions = Distribution::with(['customer', 'courier'])
@@ -206,7 +206,7 @@ class DistributionController extends Controller
 
     public function create(Request $request)
     {
-        $period    = Period::findOrFail($request->period_id ?? Period::current()?->id);
+        $period    = Period::resolve($request->period_id);
         $customers = Customer::where('is_active', true)->orderBy('name')->get();
         $couriers  = Courier::where('is_active', true)->get();
 
@@ -219,7 +219,7 @@ class DistributionController extends Controller
             'period_id'      => 'required|exists:periods,id',
             'courier_id'     => 'required|exists:couriers,id',
             'customer_id'    => 'required|exists:customers,id',
-            'dist_date'      => 'required|date',
+            'dist_date'      => Period::dateRules($request->period_id),
             'qty'            => 'required|integer|min:1',
             'price_per_unit' => 'required|integer|min:0|max:25000',
             'payment_status' => 'required|in:paid,deferred,partial',
@@ -245,7 +245,7 @@ class DistributionController extends Controller
         $data = $request->validate([
             'period_id'             => 'required|exists:periods,id',
             'courier_id'            => 'required|exists:couriers,id',
-            'dist_date'             => 'required|date',
+            'dist_date'             => Period::dateRules($request->period_id),
             'rows'                  => 'required|array|min:1',
             'rows.*.customer_id'    => 'required|exists:customers,id',
             'rows.*.qty'            => 'required|integer|min:1',
@@ -288,7 +288,7 @@ class DistributionController extends Controller
     public function update(Request $request, Distribution $distribution)
     {
         $data = $request->validate([
-            'dist_date'      => 'required|date',
+            'dist_date'      => Period::dateRules($distribution->period_id),
             'qty'            => 'required|integer|min:1',
             'price_per_unit' => 'required|integer|min:0',
             'payment_status' => 'required|in:paid,deferred,partial',

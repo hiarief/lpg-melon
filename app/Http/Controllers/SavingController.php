@@ -22,8 +22,7 @@ class SavingController extends Controller
 
     public function index(Request $request)
     {
-        $periodId = $request->period_id ?? Period::current()?->id;
-        $period = Period::findOrFail($periodId);
+        $period = Period::resolve($request->period_id);
         $periods = Period::orderByDesc('year')->orderByDesc('month')->get();
 
         $savings = Saving::with('accountTransfer.deliveryOrders.outlet')
@@ -54,7 +53,7 @@ class SavingController extends Controller
     {
         $request->validate([
             'period_id' => 'required|exists:periods,id',
-            'entry_date' => 'required|date',
+            'entry_date' => Period::dateRules($request->period_id),
             'type' => 'required|in:in,out',
             'amount' => 'required|integer|min:1',
             'description' => 'nullable|string|max:255',

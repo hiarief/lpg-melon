@@ -105,7 +105,7 @@
                         </div>
                         <div>
                             <label class="field-label">Tanggal Transfer</label>
-                            <input type="date" name="deposit_date" value="{{ date('Y-m-d') }}" class="field-input" required>
+                            <input type="date" name="deposit_date" value="{{ $period->defaultDate() }}" min="{{ $period->firstDate() }}" max="{{ $period->lastDate() }}" class="field-input" required>
                         </div>
                         <div>
                             <label class="field-label">Nominal Transfer (Rp)</label>
@@ -317,7 +317,7 @@
                         @endif
                         <div>
                             <label class="field-label">Tanggal Transfer</label>
-                            <input type="date" name="transfer_date" value="{{ date('Y-m-d') }}" class="field-input" required>
+                            <input type="date" name="transfer_date" value="{{ $period->defaultDate() }}" min="{{ $period->firstDate() }}" max="{{ $period->lastDate() }}" class="field-input" required>
                         </div>
                         <div>
                             <label class="field-label">Nominal Transfer (Rp)</label>
@@ -418,8 +418,8 @@
                     <label class="field-label">Tanggal</label>
                     <input type="date" name="withdrawal_date" class="field-input" required
                         value="{{ old('withdrawal_date') }}"
-                        min="{{ sprintf('%04d-%02d-01', $period->year, $period->month) }}"
-                        max="{{ \Illuminate\Support\Carbon::create($period->year, $period->month)->endOfMonth()->toDateString() }}">
+                        min="{{ $period->firstDate() }}"
+                        max="{{ $period->lastDate() }}">
                 </div>
                 <div>
                     <label class="field-label">Nominal (Rp)</label>

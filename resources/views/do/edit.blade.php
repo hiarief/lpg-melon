@@ -26,7 +26,9 @@
 
         <div>
             <label class="field-label-dox">Tanggal DO</label>
-            <input type="date" name="do_date" value="{{ $do->do_date->format('Y-m-d') }}" class="field-input-dox" required>
+            <input type="date" name="do_date" value="{{ $do->do_date->format('Y-m-d') }}"
+                @unless(str_contains($do->notes ?? '', 'Carry-over')) min="{{ $do->period->firstDate() }}" max="{{ $do->period->lastDate() }}" @endunless
+                class="field-input-dox" required>
         </div>
 
         <div>

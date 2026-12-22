@@ -9,7 +9,6 @@ use App\Models\DeliveryOrder;
 use App\Models\PenampungWithdrawal;
 use App\Models\Period;
 use App\Models\Saving;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +21,7 @@ class TransferController extends Controller
 
     public function index(Request $request)
     {
-        $period  = Period::findOrFail($request->period_id ?? Period::current()?->id);
+        $period  = Period::resolve($request->period_id);
         $periods = Period::orderByDesc('year')->orderByDesc('month')->get();
 
         $couriers  = Courier::where('is_active', true)->get();
@@ -62,7 +61,7 @@ class TransferController extends Controller
         $data = $request->validate([
             'period_id'    => 'required|exists:periods,id',
             'courier_id'   => 'required|exists:couriers,id',
-            'deposit_date' => 'required|date',
+            'deposit_date' => Period::dateRules($request->period_id),
             'amount'       => 'required|integer|min:1',
             'admin_fee'    => 'nullable|integer|min:0',
             'reference_no' => 'nullable|string|max:100',
@@ -84,7 +83,7 @@ class TransferController extends Controller
     {
         $data = $request->validate([
             'period_id'                    => 'required|exists:periods,id',
-            'transfer_date'                => 'required|date',
+            'transfer_date'                => Period::dateRules($request->period_id),
             'amount'                       => 'required|integer|min:1',
             'notes'                        => 'nullable|string',
             'alloc_mode'                   => 'required|in:auto,manual',
@@ -137,10 +136,8 @@ class TransferController extends Controller
         $period = Period::findOrFail($request->period_id);
         abort_if($period->status === 'closed', 403, 'Periode sudah ditutup.');
 
-        $awal = Carbon::create($period->year, $period->month, 1);
-
         $data = $request->validate([
-            'withdrawal_date' => ['required', 'date', 'after_or_equal:'.$awal->toDateString(), 'before_or_equal:'.$awal->copy()->endOfMonth()->toDateString()],
+            'withdrawal_date' => Period::dateRules($period->id),
             'amount'          => 'required|integer|min:1',
             'notes'           => 'required|string|max:255',
         ]);

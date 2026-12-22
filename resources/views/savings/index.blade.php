@@ -66,7 +66,7 @@
                     <div class="u-d-grid u-gtc-1fr_1fr u-gap-10px">
                         <div>
                             <label class="field-label">Tanggal</label>
-                            <input type="date" name="entry_date" value="{{ date('Y-m-d') }}" class="field-input" required>
+                            <input type="date" name="entry_date" value="{{ $period->defaultDate() }}" min="{{ $period->firstDate() }}" max="{{ $period->lastDate() }}" class="field-input" required>
                         </div>
                         <div>
                             <label class="field-label">Jenis</label>

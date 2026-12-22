@@ -29,7 +29,7 @@ class DeliveryOrderController extends Controller
 
     public function index(Request $request)
     {
-        $period  = Period::findOrFail($request->period_id ?? Period::current()?->id);
+        $period  = Period::resolve($request->period_id);
         $periods = Period::orderByDesc('year')->orderByDesc('month')->get();
         $outlets = Outlet::where('is_active', true)->get();
 
@@ -199,7 +199,7 @@ class DeliveryOrderController extends Controller
 
     public function create(Request $request)
     {
-        $period  = Period::findOrFail($request->period_id ?? Period::current()?->id);
+        $period  = Period::resolve($request->period_id);
         $outlets = Outlet::where('is_active', true)->get();
 
         return view('do.create', compact('period', 'outlets'));
@@ -210,7 +210,7 @@ class DeliveryOrderController extends Controller
         $request->validate([
             'period_id'      => 'required|exists:periods,id',
             'outlet_id'      => 'required|exists:outlets,id',
-            'do_date'        => 'required|date',
+            'do_date'        => Period::dateRules($request->period_id),
             'qty'            => 'required|integer|min:1',
             'price_per_unit' => 'required|integer|min:1000',
             'notes'          => 'nullable|string',
@@ -252,7 +252,8 @@ class DeliveryOrderController extends Controller
     public function update(Request $request, DeliveryOrder $do)
     {
         $request->validate([
-            'do_date'        => 'required|date',
+            // DO carry-over memang bertanggal akhir bulan sebelumnya
+            'do_date'        => str_contains($do->notes ?? '', 'Carry-over') ? 'required|date' : Period::dateRules($do->period_id),
             'qty'            => 'required|integer|min:1',
             'price_per_unit' => 'required|integer|min:1000',
             'notes'          => 'nullable|string',

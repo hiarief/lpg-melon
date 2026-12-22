@@ -22,7 +22,7 @@ php artisan migrate
 
 ## Database
 
-The app targets MySQL/MariaDB (the local `.env` uses `mysql`), but `phpunit.xml` runs tests on in-memory SQLite and `.env.example` defaults to SQLite. Many queries use MySQL-only `DAY()` (cashflow), so those pages fail on SQLite; a feature test that reaches them needs MySQL or a portable query. `tests/` only holds the default example tests.
+The app targets MySQL/MariaDB (the local `.env` uses `mysql`), but `phpunit.xml` runs tests on in-memory SQLite and `.env.example` defaults to SQLite. Many queries use MySQL-only `DAY()` (cashflow), so those pages fail on SQLite; a feature test that reaches them needs MySQL or a portable query. `tests/Feature` covers the login limit, transaction date rules and the period fallback; money formulas have no tests yet.
 
 `total_value` (delivery_orders, distributions) and `courier_deposits.net_amount` (`amount - admin_fee`) are stored generated columns: never write to them.
 
@@ -31,6 +31,7 @@ The app targets MySQL/MariaDB (the local `.env` uses `mysql`), but `phpunit.xml`
 ## Architecture
 
 - **Period is the root aggregate.** `App\Models\Period` (year/month, `status` open/closed, `opening_*` balances) owns DOs, distributions, expenses, courier deposits, account transfers, contract payments and savings. `Period::current()` is the latest open period, and most screens are scoped by `period_id`. Opening balances of a new period are entered in the create form (`PeriodController`, which suggests stock and lists unpaid DOs from the previous month). Deleting is allowed only for the latest period and removes children explicitly.
+- **Period lookup and dates.** Pages get their period from `Period::resolve($request->period_id)` (requested, else open, else latest, else redirect to `/periods`). Validate every transaction date with `Period::dateRules($periodId)`, which keeps it inside the period's month; carry-over DOs are the only exception.
 - **Web only.** All routes are in `routes/web.php` (session auth, Blade), with one controller per feature in `app/Http/Controllers`.
 - **Calculations are only partly shared, so one figure can have several implementations.**
   - The Ringkasan (`/summary`) and Kontrak (`/contract-distributions`) menus were removed, including their controllers and views. The `contract_distributions` table remains (old data kept, unused).

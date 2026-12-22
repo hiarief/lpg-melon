@@ -15,7 +15,7 @@
 ══════════════════════════════════════════════════════════════ --}}
 <div x-data="{
         showForm: false,
-        date: '{{ date('Y-m-d') }}',
+        date: '{{ $period->defaultDate() }}',
         courierId: '{{ $couriers->first()?->id }}',
         rows: [{ customer_id: '', qty: '', price_per_unit: 18000, payment_status: 'paid', paid_amount: '' }],
         addRow()    { this.rows.push({ customer_id: '', qty: '', price_per_unit: 18000, payment_status: 'paid', paid_amount: '' }) },
@@ -70,7 +70,7 @@
             <div class="form-grid-2">
                 <div>
                     <label class="field-label">Tanggal</label>
-                    <input type="date" name="dist_date" x-model="date" class="field-input" required>
+                    <input type="date" name="dist_date" x-model="date" min="{{ $period->firstDate() }}" max="{{ $period->lastDate() }}" class="field-input" required>
                 </div>
                 <div>
                     <label class="field-label">Kurir</label>

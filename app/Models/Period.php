@@ -11,6 +11,8 @@ use App\Models\OutletContractPayment;
 use App\Models\Saving;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Support\Carbon;
 
 class Period extends Model
 {
@@ -140,5 +142,53 @@ class Period extends Model
     public static function current(): ?self
     {
         return self::where('status', 'open')->latest('id')->first();
+    }
+
+    /**
+     * Periode untuk halaman: yang diminta, atau yang sedang buka, atau yang terakhir.
+     * Setelah tutup bulan belum tentu ada periode buka, jadi jangan langsung 404.
+     */
+    public static function resolve(int|string|null $id): self
+    {
+        if ($id) {
+            return self::findOrFail($id);
+        }
+
+        return self::current()
+            ?? self::orderByDesc('year')->orderByDesc('month')->first()
+            ?? throw new HttpResponseException(
+                redirect()->route('periods.index')->with('error', 'Belum ada periode. Buat periode dulu.')
+            );
+    }
+
+    public function firstDate(): string
+    {
+        return Carbon::create($this->year, $this->month, 1)->toDateString();
+    }
+
+    public function lastDate(): string
+    {
+        return Carbon::create($this->year, $this->month, 1)->endOfMonth()->toDateString();
+    }
+
+    /** Isian awal input tanggal: hari ini, atau kosong jika hari ini di luar bulan periode. */
+    public function defaultDate(): string
+    {
+        $today = now()->toDateString();
+
+        return $today >= $this->firstDate() && $today <= $this->lastDate() ? $today : '';
+    }
+
+    /** Aturan validasi tanggal transaksi: harus di dalam bulan periodenya. */
+    public static function dateRules(int|string|null $periodId): array
+    {
+        return ['bail', 'required', 'date', function (string $attribute, mixed $value, \Closure $fail) use ($periodId) {
+            $period = self::find($periodId);
+            $date = Carbon::parse($value)->toDateString();
+
+            if ($period && ($date < $period->firstDate() || $date > $period->lastDate())) {
+                $fail("Tanggal harus di bulan {$period->label}. Untuk bulan lain, pakai periode bulan itu.");
+            }
+        }];
     }
 }
