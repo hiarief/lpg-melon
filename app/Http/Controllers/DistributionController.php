@@ -13,6 +13,7 @@ use App\Models\Period;
 use App\Models\Saving;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Collection;
 
@@ -49,10 +50,10 @@ class DistributionController extends Controller
 
         $dailyFull = $this->buildFullDailyBreakdown($grid, $daysInMonth, $period->cost_price);
 
-        $prices = $customers->mapWithKeys(fn ($c) => [$c->id => $c->defaultPrice($period)]);
+        $customerOptions = $this->customerOptions($period);
 
         return view('distributions.index', compact(
-            'prices',
+            'customerOptions',
             'period', 'periods', 'distributions',
             'customers', 'couriers', 'daysInMonth',
             'grid', 'customerTotals', 'totalDoQty',
@@ -213,12 +214,37 @@ class DistributionController extends Controller
     public function create(Request $request)
     {
         $period    = Period::resolve($request->period_id);
-        $customers = Customer::where('is_active', true)->orderBy('name')->get();
         $couriers  = Courier::where('is_active', true)->get();
+        $customerOptions = $this->customerOptions($period);
 
-        $prices    = $customers->mapWithKeys(fn ($c) => [$c->id => $c->defaultPrice($period)]);
+        return view('distributions.create', compact('period', 'couriers', 'customerOptions'));
+    }
 
-        return view('distributions.create', compact('period', 'customers', 'couriers', 'prices'));
+    /** Daftar pelanggan terbaru untuk pilihan di form (JSON). */
+    public function customers(Request $request)
+    {
+        return response()->json($this->customerOptions(Period::resolve($request->period_id)));
+    }
+
+    /** Daftarkan pelanggan baru langsung dari form distribusi (JSON). */
+    public function storeCustomer(Request $request)
+    {
+        $name = $request->validate(['name' => 'required|string|max:100'])['name'];
+        $period = Period::resolve($request->period_id);
+
+        $customer = DB::transaction(function () use ($name) {
+            $same = Customer::whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->orderByDesc('is_active')->first();
+
+            if ($same) {
+                throw ValidationException::withMessages(['name' => $same->is_active
+                    ? "{$same->name} sudah terdaftar. Pilih dari daftar."
+                    : "{$same->name} sudah terdaftar tetapi nonaktif. Aktifkan dulu di Data Master."]);
+            }
+
+            return Customer::create(['name' => Str::ucwords($name), 'type' => 'regular', 'is_active' => true]);
+        });
+
+        return response()->json($this->customerOption($customer, $period), 201);
     }
 
     public function store(Request $request)
@@ -290,10 +316,32 @@ class DistributionController extends Controller
     public function edit(Distribution $distribution)
     {
         // Pelanggan dan kurir distribusi ini harus tetap ada di pilihan walau sudah nonaktif
-        $customers = Customer::where('is_active', true)->orWhere('id', $distribution->customer_id)->orderBy('name')->get();
         $couriers  = Courier::where('is_active', true)->orWhere('id', $distribution->courier_id)->get();
 
-        return view('distributions.edit', compact('distribution', 'customers', 'couriers'));
+        $period = $distribution->period;
+        $customerOptions = $this->customerOptions($period, $distribution->customer_id);
+
+        return view('distributions.edit', compact('distribution', 'period', 'couriers', 'customerOptions'));
+    }
+
+    /** Pelanggan aktif (dan $includeId walau nonaktif) beserta harga awalnya. */
+    private function customerOptions(Period $period, ?int $includeId = null): Collection
+    {
+        return Customer::where('is_active', true)
+            ->when($includeId, fn ($q) => $q->orWhere('id', $includeId))
+            ->orderBy('name')->get()
+            ->map(fn ($c) => $this->customerOption($c, $period));
+    }
+
+    private function customerOption(Customer $customer, Period $period): array
+    {
+        return [
+            'id'       => $customer->id,
+            'name'     => $customer->name,
+            'contract' => $customer->type === 'contract',
+            'price'    => $customer->defaultPrice($period),
+            'inactive' => ! $customer->is_active,
+        ];
     }
 
     public function update(Request $request, Distribution $distribution)

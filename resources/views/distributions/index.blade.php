@@ -17,9 +17,9 @@
         showForm: false,
         date: '{{ $period->defaultDate() }}',
         courierId: '{{ $couriers->first()?->id }}',
-        prices: @js($prices),
-        rows: [{ customer_id: '', qty: '', price_per_unit: {{ \App\Models\Customer::PRICE }}, payment_status: 'paid', paid_amount: '' }],
-        addRow()    { this.rows.push({ customer_id: '', qty: '', price_per_unit: {{ \App\Models\Customer::PRICE }}, payment_status: 'paid', paid_amount: '' }) },
+        nextKey: 1,
+        rows: [{ key: 0, customer_id: '', qty: '', price_per_unit: {{ \App\Models\Customer::PRICE }}, payment_status: 'paid', paid_amount: '' }],
+        addRow()    { this.rows.push({ key: this.nextKey++, customer_id: '', qty: '', price_per_unit: {{ \App\Models\Customer::PRICE }}, payment_status: 'paid', paid_amount: '' }) },
         removeRow(i){ if(this.rows.length > 1) this.rows.splice(i,1) },
         totalQty()   { return this.rows.reduce((s,r)=> s + (parseInt(r.qty)||0), 0) },
         totalNilai() { return this.rows.reduce((s,r)=> s + ((parseInt(r.qty)||0)*(parseInt(r.price_per_unit)||0)), 0) },
@@ -59,6 +59,8 @@
         @endif
     </div>
 
+    @include('distributions._customer-picker-script')
+
     {{-- Form bulk — x-show + x-cloak WAJIB ada supaya tersembunyi sejak render awal --}}
     <div x-show="showForm" x-cloak x-transition class="bulk-form">
 
@@ -87,28 +89,24 @@
                 <table class="bulk-table">
                     <thead>
                         <tr>
-                            <th>Customer</th>
-                            <th class="u-w-60px u-ta-center">Qty</th>
-                            <th class="u-w-100px u-ta-center">Harga/Tab</th>
-                            <th class="u-w-100px">Status</th>
-                            <th class="u-w-100px u-ta-center">Bayar (Rp)</th>
+                            <th class="bulk-no">No</th>
+                            <th class="u-minw-150px">Customer</th>
+                            <th class="u-minw-90px u-ta-center">Qty</th>
+                            <th class="u-minw-110px u-ta-center">Harga/Tab</th>
+                            <th class="u-minw-110px">Status</th>
+                            <th class="u-minw-110px u-ta-center">Bayar (Rp)</th>
                             <th class="u-w-28px"></th>
                         </tr>
                     </thead>
                     <tbody>
-                        <template x-for="(row, i) in rows" :key="i">
+                        <template x-for="(row, i) in rows" :key="row.key">
                             <tr>
+                                <td class="bulk-no" x-text="i + 1"></td>
                                 <td>
-                                    <select :name="'rows['+i+'][customer_id]'" x-model="row.customer_id"
-                                            @change="row.price_per_unit = prices[$event.target.value] ?? {{ \App\Models\Customer::PRICE }}"
-                                            class="field-select field-sm" required>
-                                        <option value="">-- Customer --</option>
-                                        @foreach($customers->where('is_active', true) as $c)
-                                            <option value="{{ $c->id }}">
-                                                {{ $c->name }}{{ $c->type === 'contract' ? ' ★' : '' }}
-                                            </option>
-                                        @endforeach
-                                    </select>
+                                    <div x-data="customerPicker(row.customer_id)"
+                                        @picked="row.customer_id = $event.detail.id; if ($event.detail.price) row.price_per_unit = $event.detail.price">
+                                        @include('distributions._customer-picker', ['name' => "'rows['+i+'][customer_id]'", 'class' => 'field-sm'])
+                                    </div>
                                 </td>
                                 <td class="text-center">
                                     <input type="number" :name="'rows['+i+'][qty]'" x-model="row.qty" min="1" max="1000"
@@ -165,7 +163,7 @@
                 <button type="button" @click="addRow()" class="link-add-row">
                     + Tambah Baris
                 </button>
-                <button type="submit" class="btn-primary btn-sm">Simpan Semua</button>
+                <button type="submit" class="btn-primary btn-sm" x-text="'Simpan Semua (' + rows.length + ')'">Simpan Semua</button>
             </div>
         </form>
     </div>

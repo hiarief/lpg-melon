@@ -25,7 +25,7 @@ class DefaultPriceTest extends TestCase
         $rumah = Customer::create(['name' => 'Rumah']);
 
         foreach (['/distributions', '/distributions/create'] as $url) {
-            $prices = $this->get($url)->assertOk()->viewData('prices');
+            $prices = $this->get($url)->assertOk()->viewData('customerOptions')->pluck('price', 'id');
             $this->assertSame([18500, 18000, 16500], [$prices[$biasa->id], $prices[$pangkalan->id], $prices[$rumah->id]]);
         }
     }

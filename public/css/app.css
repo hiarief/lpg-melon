@@ -494,9 +494,24 @@ select.field-select.field-select-inline { max-width: 220px; }
 /* — Distribusi: input massal & bayar — */
 .bulk-form { margin-bottom: 16px; padding: 16px; background: var(--c-info-soft); border: 1px solid var(--c-info-line); border-radius: var(--r-lg); }
 .bulk-form-title { margin-bottom: 12px; font-size: 14px; font-weight: 800; color: var(--c-info-ink); }
-.bulk-table { min-width: 540px; }
+.bulk-table { min-width: 650px; }
+
+/* — Pilihan pelanggan dengan pencarian (posisi --pk-* diisi Alpine) — */
+.picker-list {
+    position: fixed; z-index: 60; top: var(--pk-t, auto); bottom: var(--pk-b, auto); left: var(--pk-x);
+    min-width: max(var(--pk-w), 220px); max-width: calc(100vw - var(--pk-x) - 8px); max-height: var(--pk-h); overflow-y: auto;
+    padding: 4px; background: var(--surface); border: 1px solid var(--border2); border-radius: var(--r-md);
+    box-shadow: 0 10px 30px rgba(13, 30, 24, .18);
+}
+.picker-item { display: block; background: none; border: 0; width: 100%; min-height: 36px; padding: 8px 10px; text-align: left; font-size: 13px; color: var(--text1); border-radius: var(--r-sm); cursor: pointer; }
+.picker-item:is(.active, :hover) { background: var(--melon-light); }
+.picker-add { font-weight: 700; color: var(--melon-dark); }
+.picker-note { padding: 8px 10px; font-size: 12px; color: var(--text3); }
 .bulk-table th { padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 700; color: var(--c-info-ink); background: var(--c-info-line); }
 .bulk-table td { padding: 6px 5px; vertical-align: middle; border-bottom: 1px solid var(--c-info-line); }
+/* nomor baris tetap terlihat saat tabel digeser */
+.bulk-table .bulk-no { position: sticky; left: 0; z-index: 1; width: 32px; min-width: 32px; padding-inline: 4px; text-align: center; font-weight: 700; color: var(--c-info-ink); }
+.bulk-table td.bulk-no { background: var(--c-info-soft); }
 .bulk-summary-box { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--c-info-line); border-radius: var(--r-md); }
 .bulk-summary-label { font-size: 11px; color: var(--text3); }
 .bulk-summary-value { font-size: 16px; font-weight: 800; }
@@ -689,9 +704,11 @@ select.field-select.field-select-inline { max-width: 220px; }
 .u-minw-110px{min-width:110px!important}
 .u-minw-120px{min-width:120px!important}
 .u-minw-140px{min-width:140px!important}
+.u-minw-150px{min-width:150px!important}
 .u-minw-160px{min-width:160px!important}
 .u-minw-28px{min-width:28px!important}
 .u-minw-80px{min-width:80px!important}
+.u-minw-90px{min-width:90px!important}
 .u-ml-auto{margin-left:auto!important}
 .u-mr-3px{margin-right:3px!important}
 .u-mt-10px{margin-top:10px!important}

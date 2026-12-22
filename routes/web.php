@@ -72,6 +72,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/create', [DistributionController::class, 'create'])->name('create');
             Route::post('/', [DistributionController::class, 'store'])->name('store');
             Route::post('/bulk', [DistributionController::class, 'bulkStore'])->name('bulk-store');
+            Route::get('/customers', [DistributionController::class, 'customers'])->name('customers');
+            Route::post('/customers', [DistributionController::class, 'storeCustomer']);
             Route::get('/{distribution}/edit', [DistributionController::class, 'edit'])->name('edit');
             Route::put('/{distribution}', [DistributionController::class, 'update'])->name('update');
             Route::delete('/{distribution}', [DistributionController::class, 'destroy'])->name('destroy');

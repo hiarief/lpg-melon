@@ -9,13 +9,15 @@
     </div>
 </div>
 
+@include('distributions._customer-picker-script')
+
 <form method="POST"
     action="{{ isset($distribution) ? route('distributions.update', $distribution) : route('distributions.store') }}"
     x-data="{
         status: '{{ isset($distribution) ? $distribution->payment_status : 'paid' }}',
         qty: {{ isset($distribution) ? $distribution->qty : (old('qty') ?: 0) }},
         price: {{ isset($distribution) ? $distribution->price_per_unit : (old('price_per_unit') ?: \App\Models\Customer::PRICE) }},
-        prices: @js($prices ?? null),
+        isEdit: @js(isset($distribution)),
         get total() { return this.qty > 0 && this.price > 0 ? this.qty * this.price : 0; },
         fmt(n) { return n > 0 ? 'Rp ' + new Intl.NumberFormat('id-ID').format(n) : '-'; }
     }">
@@ -53,16 +55,10 @@
 
             <div>
                 <label class="field-label">Customer</label>
-                <select name="customer_id" class="field-select" required
-                    @change="if (prices) price = prices[$event.target.value] ?? {{ \App\Models\Customer::PRICE }}">
-                    <option value="">-- Pilih Customer --</option>
-                    @foreach($customers as $c)
-                        <option value="{{ $c->id }}"
-                            {{ isset($distribution) && $distribution->customer_id == $c->id ? 'selected' : '' }}>
-                            {{ $c->name }}{{ $c->type === 'contract' ? ' ★ Kontrak' : '' }}
-                        </option>
-                    @endforeach
-                </select>
+                <div x-data="customerPicker({{ (int) ($distribution->customer_id ?? old('customer_id')) }})"
+                    @picked="if (!isEdit && $event.detail.price) price = $event.detail.price">
+                    @include('distributions._customer-picker', ['name' => "'customer_id'"])
+                </div>
             </div>
 
             <div class="u-d-grid u-gtc-1fr_1fr u-gap-10px">
