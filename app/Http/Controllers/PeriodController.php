@@ -49,7 +49,6 @@ class PeriodController extends Controller
         $saldoAwal = [
             'opening_cash'          => $latest?->cashBalance() ?? 0,
             'opening_penampung'     => $latest?->penampungBalance() ?? 0,
-            'opening_external_debt' => $latest?->externalDebtBalance() ?? 0,
             'opening_surplus'       => (int) ($latest?->totalSavingsBalance() ?? 0),
         ];
 
@@ -71,7 +70,6 @@ class PeriodController extends Controller
             'opening_stock'         => 'required|integer|min:0',
             'opening_cash'          => 'required|integer',
             'opening_penampung'     => 'required|integer',
-            'opening_external_debt' => 'required|integer|min:0',
             'opening_surplus'       => 'nullable|integer|min:0',
             'carryover'             => 'nullable|array',
             'carryover.*.outlet_id'     => 'required_with:carryover|exists:outlets,id',
@@ -96,7 +94,6 @@ class PeriodController extends Controller
             'opening_stock'         => $request->opening_stock,
             'opening_cash'          => $request->opening_cash,
             'opening_penampung'     => $request->opening_penampung,
-            'opening_external_debt' => $request->opening_external_debt,
             'opening_surplus'       => $request->opening_surplus ?? 0,
             'opening_do_unpaid_qty' => $carryoverQty,
         ]);
@@ -186,7 +183,6 @@ class PeriodController extends Controller
             'opening_stock'         => 'required|integer|min:0',
             'opening_cash'          => 'required|integer',
             'opening_penampung'     => 'required|integer',
-            'opening_external_debt' => 'required|integer|min:0',
             'opening_surplus'       => 'nullable|integer|min:0',
             'carryover'             => 'nullable|array',
             'carryover.*.outlet_id'      => 'required_with:carryover|exists:outlets,id',
@@ -197,7 +193,7 @@ class PeriodController extends Controller
         // Update saldo awal
         $period->update($request->only(
             'opening_stock', 'opening_cash',
-            'opening_penampung', 'opening_external_debt'
+            'opening_penampung'
         ) + ['opening_surplus' => $request->opening_surplus ?? 0]);
 
         // Tambahkan carry-over DO baru (jika ada)
@@ -304,7 +300,6 @@ class PeriodController extends Controller
         $period->dailyExpenses()->delete();
         $period->courierDeposits()->delete();
         $period->penampungWithdrawals()->delete();
-        $period->externalDebts()->delete();
         $period->outletContractPayments()->delete();
         $period->delete();
 

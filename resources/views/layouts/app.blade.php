@@ -17,7 +17,7 @@
         request()->routeIs('distributions.*') => 'dist',
         request()->routeIs('do.*') => 'do',
         request()->routeIs('transfer.*') => 'tf',
-        request()->routeIs('cashflow.*', 'external-debt.*') => 'fin',
+        request()->routeIs('cashflow.*') => 'fin',
         default => 'more',
     };
 @endphp

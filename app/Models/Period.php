@@ -7,7 +7,6 @@ use App\Models\CourierDeposit;
 use App\Models\DailyExpense;
 use App\Models\DeliveryOrder;
 use App\Models\Distribution;
-use App\Models\ExternalDebt;
 use App\Models\OutletContractPayment;
 use App\Models\Saving;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Period extends Model
 {
-    protected $fillable = ['year', 'month', 'label', 'status', 'opening_stock', 'opening_cash', 'opening_penampung', 'opening_external_debt', 'opening_surplus', 'opening_do_unpaid_qty'];
+    protected $fillable = ['year', 'month', 'label', 'status', 'opening_stock', 'opening_cash', 'opening_penampung', 'opening_surplus', 'opening_do_unpaid_qty'];
 
     protected $casts = ['status' => 'string'];
 
@@ -42,10 +41,6 @@ class Period extends Model
     public function penampungWithdrawals(): HasMany
     {
         return $this->hasMany(PenampungWithdrawal::class);
-    }
-    public function externalDebts(): HasMany
-    {
-        return $this->hasMany(ExternalDebt::class);
     }
     public function outletContractPayments(): HasMany
     {
@@ -119,14 +114,6 @@ class Period extends Model
         return (int) ($this->opening_cash + $this->distributions()->sum('paid_amount')
             - $this->dailyExpenses()->sum('amount')
             - $this->courierDeposits()->sum('amount') - $this->courierDeposits()->sum('admin_fee'));
-    }
-
-    /** Sisa piutang external akhir bulan. */
-    public function externalDebtBalance(): int
-    {
-        return (int) ($this->opening_external_debt
-            + $this->externalDebts()->where('type', 'in')->sum('amount')
-            - $this->externalDebts()->where('type', 'out')->sum('amount'));
     }
 
     /** Total transfer penampung ke rek utama */

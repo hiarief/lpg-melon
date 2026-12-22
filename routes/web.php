@@ -5,7 +5,6 @@ use App\Http\Controllers\CashflowController;
 use App\Http\Controllers\DeliveryOrderController;
 use App\Http\Controllers\DistributionController;
 use App\Http\Controllers\ExportController;
-use App\Http\Controllers\ExternalDebtController;
 use App\Http\Controllers\MasterController;
 use App\Http\Controllers\PeriodController;
 use App\Http\Controllers\SavingController;
@@ -114,15 +113,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/export-year', [SavingController::class, 'exportYear'])->name('export-year');
             Route::post('/', [SavingController::class, 'store'])->name('store');
             Route::delete('/{saving}', [SavingController::class, 'destroy'])->name('destroy');
-        });
-
-    // ─── EXTERNAL DEBT ───────────────────────────────────────────────────────
-    Route::prefix('external-debt')
-        ->name('external-debt.')
-        ->group(function () {
-            Route::get('/', [ExternalDebtController::class, 'index'])->name('index');
-            Route::post('/', [ExternalDebtController::class, 'store'])->name('store');
-            Route::delete('/{externalDebt}', [ExternalDebtController::class, 'destroy'])->name('destroy');
         });
 
     // ─── MASTER DATA ─────────────────────────────────────────────────────────

@@ -72,10 +72,6 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
                 <input type="number" name="opening_penampung" value="{{ old('opening_penampung', $isEdit ? $period->opening_penampung : $saldoAwal['opening_penampung']) }}" class="field-input" required>
             </div>
             <div>
-                <label class="field-label">Piutang External Dibawa (Rp)</label>
-                <input type="number" name="opening_external_debt" value="{{ old('opening_external_debt', $isEdit ? $period->opening_external_debt : $saldoAwal['opening_external_debt']) }}" min="0" class="field-input" required>
-            </div>
-            <div class="u-gc-1_-1">
                 <label class="field-label">Tabungan / Surplus Dibawa (Rp)</label>
                 <input type="number" name="opening_surplus" value="{{ old('opening_surplus', $isEdit ? ($period->opening_surplus ?? 0) : $saldoAwal['opening_surplus']) }}" min="0" class="field-input">
                 <span class="u-fs-10px u-c-text3 u-d-block u-mt-3px">Surplus transfer bulan lalu yang tersimpan di rek utama</span>

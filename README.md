@@ -7,7 +7,6 @@
 - **Cashflow Harian** — Grid pengeluaran per kategori per hari (bensin, rokok, sopir, dll)
 - **Transfer & Setoran** — Setoran kurir → penampung, transfer penampung → rek utama, alokasi ke DO, riwayat mutasi
 - **Ringkasan** — Dashboard lengkap: stok, penjualan, margin, cashflow, piutang DO, gaji kurir, kontrak pangkalan
-- **Piutang External** — Catat pinjaman modal masuk/keluar
 - **Master Data** — CRUD pangkalan, customer, kurir
 - **Kontrak Khusus** — Sukmedi (1000×DO/bulan), Angga (flat 600rb/bulan), harga distribusi 18rb, setoran bisa ditunda
 
@@ -89,7 +88,6 @@ Buka browser: http://localhost:8000
    - Stok tabung sisa
    - Saldo kas fisik
    - Saldo rekening penampung
-   - Piutang external (jika ada)
    - Tabung DO bulan lalu yang belum lunas
 
 ### B. Harian — Input DO
@@ -178,6 +176,5 @@ daily_expenses        → pengeluaran operasional harian
 courier_deposits      → setoran kurir ke rekening penampung
 account_transfers     → transfer penampung ke rekening utama
 account_transfer_do   → pivot: transfer ↔ DO (alokasi pembayaran)
-external_debts        → piutang/modal pihak luar
 outlet_contract_payments → pembayaran kontrak pangkalan per periode
 ```

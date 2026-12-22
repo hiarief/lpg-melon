@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Laravel 12 (PHP ^8.2) app for bookkeeping an LPG 3kg gas reseller ("Rekap Gas LPG"): monthly periods, supplier DOs, daily distributions to customers, cashflow, courier deposits/transfers, savings, external debt. UI text, comments and domain terms are in Indonesian. It is a server-rendered Blade web app only; the JSON API for the old Flutter app has been removed.
+Laravel 12 (PHP ^8.2) app for bookkeeping an LPG 3kg gas reseller ("Rekap Gas LPG"): monthly periods, supplier DOs, daily distributions to customers, cashflow, courier deposits/transfers, savings. UI text, comments and domain terms are in Indonesian. It is a server-rendered Blade web app only; the JSON API for the old Flutter app has been removed.
 
 The README is in Indonesian and useful for the business workflow and contract rules, but its install steps and "Laravel 11" heading are outdated.
 
@@ -30,7 +30,7 @@ The app targets MySQL/MariaDB (the local `.env` uses `mysql`), but `phpunit.xml`
 
 ## Architecture
 
-- **Period is the root aggregate.** `App\Models\Period` (year/month, `status` open/closed, `opening_*` balances) owns DOs, distributions, expenses, courier deposits, account transfers, external debts, contract payments and savings. `Period::current()` is the latest open period, and most screens are scoped by `period_id`. Opening balances of a new period are entered in the create form (`PeriodController`, which suggests stock and lists unpaid DOs from the previous month). Deleting is allowed only for the latest period and removes children explicitly.
+- **Period is the root aggregate.** `App\Models\Period` (year/month, `status` open/closed, `opening_*` balances) owns DOs, distributions, expenses, courier deposits, account transfers, contract payments and savings. `Period::current()` is the latest open period, and most screens are scoped by `period_id`. Opening balances of a new period are entered in the create form (`PeriodController`, which suggests stock and lists unpaid DOs from the previous month). Deleting is allowed only for the latest period and removes children explicitly.
 - **Web only.** All routes are in `routes/web.php` (session auth, Blade), with one controller per feature in `app/Http/Controllers`.
 - **Calculations are only partly shared, so one figure can have several implementations.**
   - The Ringkasan (`/summary`) and Kontrak (`/contract-distributions`) menus were removed, including their controllers and views. The `contract_distributions` table remains (old data kept, unused).
@@ -42,3 +42,4 @@ The app targets MySQL/MariaDB (the local `.env` uses `mysql`), but `phpunit.xml`
 - **Money and transfers.** Money is integer rupiah. The flow is courier sales → penampung (courier deposit) → main account (account transfer) → DO payment. A transfer is allocated to DOs through the `account_transfer_do` pivot, which drives their `payment_status`/`paid_amount`; any `surplus` counts as savings in the main account.
 - **Outlet contracts.** `outlets.contract_type` is `flat_monthly`, `per_do` or `none`. `OutletContractPayment` tracks the monthly amount owed per outlet. No screen edits it; only the Excel export reads it.
 - The delivery-prediction feature was removed; only its `distribution_predictions` table remains (old data kept, unused).
+- The Piutang External feature was removed; the `external_debts` table and `periods.opening_external_debt` remain unused (April 2026 still holds an opening value of 1.353.000).

@@ -8,7 +8,6 @@ use App\Models\Distribution;
 use App\Models\DailyExpense;
 use App\Models\CourierDeposit;
 use App\Models\AccountTransfer;
-use App\Models\ExternalDebt;
 use App\Models\OutletContractPayment;
 use App\Models\Outlet;
 use App\Models\Courier;
@@ -66,7 +65,6 @@ class ExportController extends Controller
         $this->sheetCashflow($spreadsheet, $period);
         $this->sheetTransfer($spreadsheet, $period);
         $this->sheetTabungan($spreadsheet, $period);
-        $this->sheetPiutangExternal($spreadsheet, $period);
         $this->sheetKontrakPangkalan($spreadsheet, $period);
 
         $spreadsheet->setActiveSheetIndex(0);
@@ -174,7 +172,6 @@ class ExportController extends Controller
             ['Stok Tabung Awal', $period->opening_stock . ' tabung'],
             ['Saldo Kas Fisik Awal', $this->rp($period->opening_cash)],
             ['Saldo Rek Penampung Awal', $this->rp($period->opening_penampung)],
-            ['Piutang External Awal', $this->rp($period->opening_external_debt)],
             ['Tabungan / Surplus Awal', $this->rp($period->opening_surplus ?? 0)],
             ['DO Belum Lunas Bawaan', $period->opening_do_unpaid_qty . ' tabung'],
         ];
@@ -708,67 +705,11 @@ class ExportController extends Controller
     }
 
     // ═══════════════════════════════════════════════════════════════════
-    // 7. SHEET PIUTANG EXTERNAL
-    // ═══════════════════════════════════════════════════════════════════
-    private function sheetPiutangExternal(Spreadsheet $wb, Period $period): void
-    {
-        $ws = $this->newSheet($wb, '7. Piutang External');
-        $ws->getColumnDimension('A')->setWidth(6);
-        $ws->getColumnDimension('B')->setWidth(13);
-        $ws->getColumnDimension('C')->setWidth(10);
-        $ws->getColumnDimension('D')->setWidth(20);
-        $ws->getColumnDimension('E')->setWidth(16);
-        $ws->getColumnDimension('F')->setWidth(35);
-
-        $this->styleTitle($ws, 'A1', "PIUTANG EXTERNAL / MODAL — {$period->label}");
-        $ws->mergeCells('A1:F1');
-
-        $r = 3;
-        $ws->setCellValue("B$r", 'Saldo Awal');
-        $ws->setCellValue("E$r", $period->opening_external_debt);
-        $ws->getStyle("B$r")->getFont()->setBold(true);
-        $this->money($ws, "E$r");
-        $r += 2;
-
-        foreach (['No','Tanggal','Jenis','Pihak','Nominal (Rp)','Keterangan'] as $i => $h) {
-            $col = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($i+1);
-            $ws->setCellValue("{$col}$r", $h);
-        }
-        $this->styleHeader($ws, "A$r:F$r", 'FF4A148C');
-        $r++;
-
-        $debts = ExternalDebt::where('period_id', $period->id)->orderBy('entry_date')->get();
-        foreach ($debts as $i => $d) {
-            $ws->setCellValue("A$r", $i+1);
-            $ws->setCellValue("B$r", $d->entry_date->format('d/m/Y'));
-            $ws->setCellValue("C$r", $d->type === 'in' ? '↓ Masuk' : '↑ Keluar');
-            $ws->setCellValue("D$r", $d->source_name);
-            $ws->setCellValue("E$r", $d->amount);
-            $ws->setCellValue("F$r", $d->description);
-            $this->money($ws, "E$r");
-            $this->rowBg($ws, $r, 1, 6, $d->type === 'in' ? 'E8F5E9' : 'FFEBEE');
-            $r++;
-        }
-
-        $totalIn  = $debts->where('type','in')->sum('amount');
-        $totalOut = $debts->where('type','out')->sum('amount');
-        $balance  = $period->opening_external_debt + $totalIn - $totalOut;
-
-        $ws->setCellValue("C$r", 'Saldo Akhir');
-        $ws->setCellValue("E$r", $balance);
-        $this->styleHeader($ws, "A$r:F$r", 'FF4A148C');
-        $this->money($ws, "E$r");
-        $ws->getStyle("E$r")->getFont()->getColor()->setARGB('FFFFFFFF');
-
-        $this->setBorders($ws, "A2:F$r");
-    }
-
-    // ═══════════════════════════════════════════════════════════════════
-    // 8. SHEET KONTRAK PANGKALAN
+    // 7. SHEET KONTRAK PANGKALAN
     // ═══════════════════════════════════════════════════════════════════
     private function sheetKontrakPangkalan(Spreadsheet $wb, Period $period): void
     {
-        $ws = $this->newSheet($wb, '8. Kontrak Pangkalan');
+        $ws = $this->newSheet($wb, '7. Kontrak Pangkalan');
         foreach (['A','B','C','D','E','F','G'] as $col) {
             $ws->getColumnDimension($col)->setWidth(16);
         }
