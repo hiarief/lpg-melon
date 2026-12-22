@@ -36,4 +36,17 @@ class Distribution extends Model
     {
         return max(0, $this->totalValue() - ($this->paid_amount ?? 0));
     }
+
+    /** Sampai Agustus 2026 piutang Sukmedi dipotong dari bayaran kontraknya, jadi bukan tagihan. */
+    public function paidByContract(): bool
+    {
+        return $this->customer?->name === 'Sukmedi'
+            && $this->period->year * 12 + $this->period->month <= 2026 * 12 + 8;
+    }
+
+    /** Boleh ditagih ke pelanggan: bukan tabung bocor atau dipakai rumah, dan bukan potongan kontrak. */
+    public function isBillable(): bool
+    {
+        return ! in_array($this->customer?->name, ['Rumah', 'Bocor'], true) && ! $this->paidByContract();
+    }
 }

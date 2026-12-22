@@ -3,14 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\CourierDeposit;
 use App\Models\DailyExpense;
 use App\Models\Courier;
 use App\Models\Customer;
 use App\Models\DeliveryOrder;
 use App\Models\Distribution;
 use App\Models\Period;
-use App\Models\Saving;
+use App\Services\ProfitReport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -67,85 +66,12 @@ class DistributionController extends Controller
     }
 
     /** Ringkasan antar periode: DO yang harus dibayar, untung/rugi, rincian pengeluaran. */
-    public function compare()
+    public function compare(ProfitReport $profit)
     {
         $periods = Period::orderByDesc('year')->orderByDesc('month')->get();
 
-        // Pengeluaran pribadi: ditampilkan terpisah, tidak dihitung sebagai kerugian usaha
-        $pribadiKeys = ['rumah', 'tabungan'];
-
-        // Gaji, sewa ruko, dan kontrak yang dibayar tanggal 1–10 adalah biaya bulan kerja sebelumnya
-        $dibayarBelakangan = ['gaji_kurir', 'ruko', 'kontrak_pangkalan'];
-        $periodByMonth = $periods->keyBy(fn ($p) => sprintf('%04d-%02d', $p->year, $p->month));
-
-        $expensesByPeriod = DailyExpense::all()->groupBy(function ($e) use ($dibayarBelakangan, $periodByMonth) {
-            if (! in_array($e->category, $dibayarBelakangan) || $e->expense_date->day > 10) {
-                return $e->period_id;
-            }
-
-            // 0 = bulan kerjanya belum punya periode (sebelum pencatatan dimulai)
-            return $periodByMonth->get($e->expense_date->copy()->subMonthNoOverflow()->format('Y-m'))?->id ?? 0;
-        });
-
-        $rows = $periods->map(function ($period) use ($pribadiKeys, $expensesByPeriod) {
-            $dists    = Distribution::with('customer')->where('period_id', $period->id)->get();
-            $expenses = $expensesByPeriod->get($period->id, collect());
-
-            $kategori = $expenses->groupBy('category')->map(fn ($r) => (int) $r->sum('amount'));
-            $adminFee = (int) CourierDeposit::where('period_id', $period->id)->sum('admin_fee');
-            if ($adminFee > 0) {
-                $kategori['admin_tf'] = $adminFee;
-            }
-
-            // Pemakaian rumah tidak pernah ditagih: dianggap lunas, dicatat sebagai diambil pribadi
-            $belumRumah = (int) $dists->filter(fn ($d) => $d->customer?->name === 'Rumah')->sum(fn ($d) => $d->remainingAmount());
-            // Sampai Agustus 2026 piutang Sukmedi dipotong dari bayaran kontraknya, jadi itu biaya kontrak
-            // Nilai bersih: sebagian baris kelebihan bayar karena sekalian mencicil piutang sebelumnya
-            $sukmedi = $period->year * 12 + $period->month <= 2026 * 12 + 8
-                ? $dists->filter(fn ($d) => $d->customer?->name === 'Sukmedi')
-                : collect();
-            $potongKontrak = max(0, (int) $sukmedi->sum(fn ($d) => $d->totalValue() - $d->paid_amount));
-            // Tabung bocor tidak akan ada yang membayar: kerugian usaha, bukan piutang
-            $bocor = (int) $dists->filter(fn ($d) => $d->customer?->name === 'Bocor')->sum(fn ($d) => $d->remainingAmount());
-
-            foreach (['rumah' => $belumRumah, 'kontrak_pangkalan' => $potongKontrak, 'bocor' => $bocor] as $key => $nilai) {
-                if ($nilai > 0) {
-                    $kategori[$key] = ($kategori[$key] ?? 0) + $nilai;
-                }
-            }
-
-            $qty        = (int) $dists->sum('qty');
-            $penjualan  = (int) $dists->sum(fn ($d) => $d->totalValue());
-            $modal      = $qty * $period->cost_price;
-            $pribadi    = (int) $kategori->only($pribadiKeys)->sum();
-            $biayaUsaha = (int) $kategori->sum() - $pribadi;
-            $untung     = $penjualan - $modal - $biayaUsaha;
-            // Dari menu Tabungan. Pengambilan tabungan tidak dikurangkan lagi agar tidak dihitung dua kali
-            $tabungan   = (int) Saving::where('period_id', $period->id)->where('type', 'in')->sum('amount');
-
-            $pemakaian = (int) $period->penampungWithdrawals()->sum('amount');
-
-            return [
-                'label'      => $period->label,
-                'qty'        => $qty,
-                'penjualan'  => $penjualan,
-                'modal'      => $modal,
-                'biayaUsaha' => $biayaUsaha,
-                // Dipisah agar terlihat di tabel; ketiganya berjumlah sama dengan biayaUsaha
-                'kontrak'    => (int) $kategori->get('kontrak_pangkalan', 0),
-                'bocor'      => (int) $kategori->get('bocor', 0),
-                'biayaLain'  => $biayaUsaha - (int) $kategori->only(['kontrak_pangkalan', 'bocor'])->sum(),
-                'untung'     => $untung,
-                'pribadi'    => $pribadi,
-                'tabungan'   => $tabungan,
-                'saldoTabungan' => (int) $period->totalSavingsBalance(),
-                'pemakaian'  => $pemakaian,
-                'sisa'       => $untung - $tabungan - $pribadi - $pemakaian,
-                'piutang'    => (int) $dists->sum(fn ($d) => $d->remainingAmount()) - $belumRumah - $bocor - (int) $sukmedi->sum(fn ($d) => $d->remainingAmount()),
-                'kategori'   => $kategori,
-                'belumGaji'  => $qty > 0 && ! $kategori->has('gaji_kurir'),
-            ];
-        });
+        $expensesByPeriod = $profit->expensesByPeriod($periods);
+        $rows = $periods->map(fn ($p) => $profit->row($p, $expensesByPeriod->get($p->id, collect())));
 
         $harusBayar = $periods->isEmpty() ? collect() : DeliveryOrder::payableFor($periods->first());
 
@@ -162,8 +88,8 @@ class DistributionController extends Controller
             'totalHarusBayar' => (int) $harusBayar->sum(fn ($d) => $d->remainingAmount()),
             'totalUntung'     => (int) $rows->where('untung', '>', 0)->sum('untung'),
             'totalRugi'       => (int) abs($rows->where('untung', '<', 0)->sum('untung')),
-            'kategoriUsaha'   => $labels->except($pribadiKeys),
-            'kategoriPribadi' => $labels->only($pribadiKeys),
+            'kategoriUsaha'   => $labels->except(ProfitReport::PRIBADI),
+            'kategoriPribadi' => $labels->only(ProfitReport::PRIBADI),
             // Satu angka jika semua periode sama, null jika berbeda-beda
             'hpp'             => $periods->pluck('cost_price')->unique()->count() === 1 ? $periods->first()->cost_price : null,
             'biayaSebelumnya' => (int) $expensesByPeriod->get(0, collect())->sum('amount'),

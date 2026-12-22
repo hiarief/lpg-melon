@@ -3,6 +3,8 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CashflowController;
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeliveryOrderController;
 use App\Http\Controllers\DistributionController;
 use App\Http\Controllers\ExportController;
@@ -25,13 +27,11 @@ Route::post('/logout', [AuthController::class, 'logout'])
 // ─── SEMUA ROUTE DILINDUNGI LOGIN ─────────────────────────────────────────
 Route::middleware('auth')->group(function () {
     // Dashboard
-    Route::get('/', function () {
-        $period = \App\Models\Period::current();
-        if ($period) {
-            return redirect()->route('do.index', ['period_id' => $period->id]);
-        }
-        return redirect()->route('periods.index');
-    })->name('home');
+    Route::get('/', DashboardController::class)->name('home');
+
+    // Pelanggan: utang & riwayat lintas bulan
+    Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+    Route::get('/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
 
     // Ganti password
     Route::get('/password', [AuthController::class, 'showChangePassword'])->name('password.form');

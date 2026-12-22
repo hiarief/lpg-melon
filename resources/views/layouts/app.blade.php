@@ -88,6 +88,9 @@
     {{-- ══ DESKTOP TOP NAV (muncul saat desktop mode aktif) ══ --}}
     <div class="header-desktop-nav-row">
         <div class="desktop-nav">
+            <a href="{{ route('home') }}" class="desktop-nav-item {{ request()->routeIs('home') ? 'active' : '' }}">
+                <span class="desktop-nav-icon">🏠</span> Beranda
+            </a>
             <a href="{{ route('do.index') }}" class="desktop-nav-item {{ $nav==='do' ? 'active' : '' }}">
                 <span class="desktop-nav-icon">📦</span> DO Agen
             </a>
@@ -99,6 +102,9 @@
             </a>
             <a href="{{ route('transfer.index') }}" class="desktop-nav-item {{ $nav==='tf' ? 'active' : '' }}">
                 <span class="desktop-nav-icon">🏦</span> Transfer
+            </a>
+            <a href="{{ route('customers.index') }}" class="desktop-nav-item {{ request()->routeIs('customers.*') ? 'active' : '' }}">
+                <span class="desktop-nav-icon">👥</span> Pelanggan
             </a>
             <a href="{{ route('distributions.compare') }}" class="desktop-nav-item {{ request()->routeIs('distributions.compare') ? 'active' : '' }}">
                 <span class="desktop-nav-icon">📈</span> Analisis Periode
@@ -208,6 +214,8 @@
         <div class="drawer-section-label">Menu Lainnya</div>
 
         <div class="drawer-grid">
+            <a href="{{ route('home') }}"       class="drawer-item"><span class="drawer-item-icon">🏠</span><span class="drawer-item-label">Beranda</span></a>
+            <a href="{{ route('customers.index') }}"       class="drawer-item"><span class="drawer-item-icon">👥</span><span class="drawer-item-label">Pelanggan</span></a>
             <a href="{{ route('savings.index') }}"       class="drawer-item"><span class="drawer-item-icon">💰</span><span class="drawer-item-label">Tabungan</span></a>
             <a href="{{ route('periods.index') }}"       class="drawer-item"><span class="drawer-item-icon">📅</span><span class="drawer-item-label">Periode</span></a>
             <a href="{{ route('distributions.compare') }}"       class="drawer-item"><span class="drawer-item-icon">📈</span><span class="drawer-item-label">Analisis Periode</span></a>

@@ -162,6 +162,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 .desktop-nav-item:hover { background: var(--gray-100); color: var(--text1); }
 .desktop-nav-item.active { background: var(--melon-light); color: var(--melon-deep); font-weight: 700; }
+/* 10 menu harus muat satu baris tanpa digeser */
+.desktop-nav-item { padding-inline: 9px; }
+.desktop-nav-icon { display: none; }
 
 .flash-zone { padding: 0 16px; }
 .flash-ok, .flash-err {
