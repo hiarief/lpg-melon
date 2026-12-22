@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\AnalysisController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CashflowController;
 use App\Http\Controllers\DeliveryOrderController;
@@ -124,14 +123,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [ExternalDebtController::class, 'index'])->name('index');
             Route::post('/', [ExternalDebtController::class, 'store'])->name('store');
             Route::delete('/{externalDebt}', [ExternalDebtController::class, 'destroy'])->name('destroy');
-        });
-
-    // ─── ANALISA BISNIS ───────────────────────────────────────────────────────
-    Route::prefix('analysis')
-        ->name('analysis.')
-        ->group(function () {
-            Route::get('/', [AnalysisController::class, 'index'])->name('index');
-            Route::get('/analyze', [AnalysisController::class, 'analyze'])->name('analyze');
         });
 
     // ─── MASTER DATA ─────────────────────────────────────────────────────────
