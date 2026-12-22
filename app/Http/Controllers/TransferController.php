@@ -46,19 +46,13 @@ class TransferController extends Controller
         // Agregat utama
         $totals = $this->calculateTotals($period, $deposits, $transfers, $totalPiutangDO);
 
-        // Data untuk chart
-        $chartData = $this->buildChartData($deposits, $transfers, $withdrawals, $period->opening_penampung, $period);
-
-        // Indikator kesehatan
-        $indicators = $this->buildIndicators($totals);
-
         // Mutasi / riwayat saldo
         $balanceRows = $this->buildBalanceRows($period->opening_penampung, $deposits, $transfers, $withdrawals);
 
         return view('transfer.index', array_merge(
             compact('period', 'periods', 'couriers', 'deposits', 'transfers','totalPiutangDO',
                     'unpaidDOs', 'prevUnpaidDOs', 'allUnpaidDOs',
-                    'balanceRows', 'chartData', 'indicators', 'withdrawals'),
+                    'balanceRows', 'withdrawals'),
             $totals
         ));
     }
@@ -130,7 +124,7 @@ class TransferController extends Controller
                     'type'                => 'in',
                     'amount'              => $surplus,
                     'description'         => 'Surplus transfer ' . $data['transfer_date']
-                                            . ($data['notes'] ? ' — ' . $data['notes'] : ''),
+                                            . (! empty($data['notes']) ? ' — ' . $data['notes'] : ''),
                 ]);
             }
         });
@@ -273,106 +267,11 @@ class TransferController extends Controller
         $totalSurplus       = $transfers->sum('surplus');
         $penampungNow       = $period->penampungBalance();
 
-        // Utilisasi: seberapa besar dari penampung sudah tersalurkan
-        $utilisasiBar = ($period->opening_penampung + $totalDeposited) > 0
-            ? min(round($totalTransferred / ($period->opening_penampung + $totalDeposited) * 100), 100)
-            : 0;
-
         return compact(
             'totalDeposited', 'totalAdmin', 'totalNominal', 'totalBersih',
             'totalTransferred', 'totalTransferQty', 'totalSurplus',
-            'penampungNow', 'utilisasiBar', 'totalPiutangDO'
+            'penampungNow', 'totalPiutangDO'
         );
-    }
-
-    /**
-     * Bangun data tren harian dan komposisi per kurir untuk chart.
-     * Mengembalikan satu array $chartData yang siap di-json_encode di Blade.
-     */
-    private function buildChartData(Collection $deposits, Collection $transfers, Collection $withdrawals, int $openingBalance, Period $period): array
-    {
-        $daysInMonth = Carbon::create($period->year, $period->month)->daysInMonth;
-
-        // Indeks per hari
-        $depByDay = [];
-        $adminByDay = [];
-        foreach ($deposits as $d) {
-            $day = $d->deposit_date->day;
-            $depByDay[$day] = ($depByDay[$day] ?? 0) + $d->amount;
-            $adminByDay[$day] = ($adminByDay[$day] ?? 0) + $d->admin_fee;
-        }
-
-        $tfByDay = [];
-        foreach ($transfers as $t) {
-            $day = $t->transfer_date->day;
-            $tfByDay[$day] = ($tfByDay[$day] ?? 0) + $t->amount;
-        }
-
-        $outByDay = [];
-        foreach ($withdrawals as $w) {
-            $day = $w->withdrawal_date->day;
-            $outByDay[$day] = ($outByDay[$day] ?? 0) + $w->amount;
-        }
-
-        // Hanya hari yang ada aktivitas
-        $trendLabels = $trendDep = $trendTf = $trendAdmin = $trendSaldo = [];
-        $saldoRun = $openingBalance;
-
-        for ($d = 1; $d <= $daysInMonth; $d++) {
-            $dep = $depByDay[$d] ?? 0;
-            $tf  = $tfByDay[$d]  ?? 0;
-            $admin = $adminByDay[$d] ?? 0;
-            $out = $outByDay[$d] ?? 0;
-            if ($dep > 0 || $tf > 0 || $admin > 0 || $out > 0) {
-                $saldoRun += $dep - $tf - $out;
-                $trendLabels[]  = $d;
-                $trendDep[]     = $dep;
-                $trendTf[]      = $tf;
-                $trendAdmin[]   = $admin;
-                $trendSaldo[]   = $saldoRun;
-            }
-        }
-
-        // Komposisi per kurir
-        $kurirMap = [];
-        foreach ($deposits as $d) {
-            $name = $d->courier->name;
-            $kurirMap[$name] = ($kurirMap[$name] ?? 0) + $d->amount;
-        }
-        arsort($kurirMap);
-
-        return [
-            'trendLabels'  => $trendLabels,
-            'trendDep'     => $trendDep,
-            'trendTf'      => $trendTf,
-            'trendAdmin'   => $trendAdmin,
-            'trendSaldo'   => $trendSaldo,
-            'kurirNames'   => array_keys($kurirMap),
-            'kurirTotals'  => array_values($kurirMap),
-        ];
-    }
-
-    /**
-     * Bangun indikator kesehatan finansial.
-     * Setiap item: [label, nilai (string), catatan, persentase bar (0–100), warna CSS].
-     */
-    private function buildIndicators(array $totals): array
-    {
-        $utilisasi  = $totals['totalDeposited'] > 0
-            ? round($totals['totalTransferred'] / $totals['totalDeposited'] * 100)
-            : 0;
-
-        $rasioAdmin = $totals['totalDeposited'] > 0
-            ? round($totals['totalAdmin'] / $totals['totalDeposited'] * 100, 2)
-            : 0;
-
-        // Piutang DO sebagai % dari (piutang + transfer) — semakin rendah semakin sehat
-        $piutangPct = ($totals['totalPiutangDO'] ?? 0) > 0
-            && ($totals['totalPiutangDO'] + $totals['totalTransferred']) > 0
-            ? round($totals['totalPiutangDO'] / ($totals['totalPiutangDO'] + $totals['totalTransferred']) * 100)
-            : 0;
-
-        return compact('utilisasi', 'rasioAdmin', 'piutangPct');
     }
 
     /**

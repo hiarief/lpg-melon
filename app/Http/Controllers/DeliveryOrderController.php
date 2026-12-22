@@ -53,20 +53,6 @@ class DeliveryOrderController extends Controller
         // Detail per hari untuk modal "Rekap DO per Tanggal"
         $doDayDetail = $this->buildDayDetail($dos, $period, $daysInMonth);
 
-        // Periode & DO bulan sebelumnya (untuk proyeksi)
-        [$prevMonth, $prevYear] = $period->month === 1
-            ? [12, $period->year - 1]
-            : [$period->month - 1, $period->year];
-
-        $prevPeriod = Period::where('year', $prevYear)->where('month', $prevMonth)->first();
-
-        $prevDOs = $prevPeriod
-            ? DeliveryOrder::with('outlet')
-                ->where('period_id', $prevPeriod->id)
-                ->where(fn ($q) => $q->whereNull('notes')->orWhere('notes', 'not like', '%Carry-over%'))
-                ->get()
-            : collect();
-
         return view('do.index', compact(
             'period',
             'periods',
@@ -76,8 +62,6 @@ class DeliveryOrderController extends Controller
             'doByDate',
             'doDayDetail',
             'daysInMonth',
-            'prevPeriod',
-            'prevDOs',
         ));
     }
 
