@@ -1,180 +1,156 @@
-# 🔥 Aplikasi Rekap Gas LPG 3KG — Laravel 11
+# Rekap Gas LPG 3 kg
 
-## Fitur Utama
-- **Manajemen Periode** — Generate periode bulanan, cutoff, carry-over otomatis
-- **DO Agen** — Input DO per pangkalan per tanggal, grid rekap bulanan, status lunas/belum
-- **Distribusi Harian** — Input bulk sehari banyak customer, harga per baris, status bayar (lunas/tunda/sebagian)
-- **Cashflow Harian** — Grid pengeluaran per kategori per hari (bensin, rokok, sopir, dll)
-- **Transfer & Setoran** — Setoran kurir → penampung, transfer penampung → rek utama, alokasi ke DO, riwayat mutasi
-- **Ringkasan** — Dashboard lengkap: stok, penjualan, margin, cashflow, piutang DO, gaji kurir, kontrak pangkalan
-- **Master Data** — CRUD pangkalan, customer, kurir
-- **Kontrak Khusus** — Sukmedi (1000×DO/bulan), Angga (flat 600rb/bulan), harga distribusi 18rb, setoran bisa ditunda
+Aplikasi web pembukuan untuk pengecer gas LPG 3 kg: DO dari agen, distribusi ke pelanggan, kas harian, setoran kurir, transfer, dan tabungan. Semua dicatat per bulan (periode).
 
----
+Dibuat dengan Laravel 12 dan Blade. Tidak memerlukan Node.js.
 
-## Persyaratan
-- PHP >= 8.2
+## Fitur
+
+| Menu | Isi |
+|---|---|
+| **Beranda** | Stok, untung bulan ini, kas, penampung, tabungan, utang pelanggan, dan DO yang harus dibayar |
+| **DO Agen** | DO per pangkalan, kalender bulanan, status lunas |
+| **Distribusi** | Penjualan harian ke pelanggan, satu per satu atau banyak sekaligus |
+| **Keuangan** | Pengeluaran per kategori, saldo kas dan penampung per hari |
+| **Transfer** | Setoran kurir, transfer ke rekening utama untuk melunasi DO, pemakaian penampung |
+| **Pelanggan** | Utang lintas bulan, rekap per bulan, dan riwayat tiap pelanggan |
+| **Analisis Periode** | Untung/rugi dan rincian pengeluaran, dibandingkan antarbulan |
+| **Tabungan** | Tabungan masuk dan keluar |
+| **Periode** | Buat, ubah, dan tutup bulan; Export Excel ada di halaman detailnya |
+| **Master Data** | Pangkalan, pelanggan, dan kurir |
+
+Di menu akun (kanan atas) ada **Mode Desktop**, **Ganti Password**, dan **Backup Database**.
+
+## Instalasi
+
+Kebutuhan:
+
+- PHP 8.2 atau lebih baru, dengan ekstensi `pdo_mysql`, `mbstring`, `xml`, `zip`, `gd`, dan `calendar`
 - Composer
-- MySQL 8.0 / MariaDB 10.6+
+- MySQL atau MariaDB (dipakai dengan MariaDB 10.4)
 
----
+### 1. Ambil kode dan pasang paket
 
-## Langkah Instalasi
-
-### 1. Buat project Laravel baru
 ```bash
-composer create-project laravel/laravel lpg-app
-cd lpg-app
+git clone https://github.com/hiarief/lpg-melon.git
+cd lpg-melon
+composer install
 ```
 
-### 2. Salin semua file dari paket ini
-Salin semua file ke direktori project Laravel sesuai path masing-masing:
-```
-app/Models/           → semua model
-app/Http/Controllers/ → semua controller
-database/migrations/  → semua migrasi
-database/seeders/     → seeder
-resources/views/      → semua blade views
-routes/web.php        → route
-```
+### 2. Buat file `.env`
 
-### 3. Setup environment
 ```bash
 cp .env.example .env
 php artisan key:generate
 ```
 
-Edit `.env`:
+Buka `.env`, lalu ganti bagian database. Bawaannya SQLite, yang tidak didukung halaman Keuangan dan Backup.
+
 ```env
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=lpg_rekap
 DB_USERNAME=root
-DB_PASSWORD=your_password
+DB_PASSWORD=isi_password
 ```
 
-### 4. Buat database
+> **Memasang di komputer lain untuk data yang sudah ada?** Isi dengan alamat server database yang sekarang, lalu langsung ke langkah 5. Lewati langkah 3 dan 4.
+
+### 3. Siapkan database baru
+
 ```sql
 CREATE DATABASE lpg_rekap CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-### 5. Jalankan migrasi & seeder
 ```bash
 php artisan migrate
-php artisan db:seed
 ```
 
-Seeder akan membuat data awal:
-- 4 Pangkalan: Angga (flat 600rb), Arief Hidayat, Fahrul Rozhi, Sukmedi (per DO ×1000)
-- 16 Customer (Angga & Sukmedi sebagai kontrak, sisanya regular)
-- 1 Kurir: Epul (500/tabung)
+> **Jangan pernah** menjalankan `migrate:fresh`, `migrate:refresh`, atau `db:wipe` pada database yang berisi data. Semua isinya akan terhapus.
 
-### 6. Jalankan server
+### 4. Buat akun pertama
+
+Jalankan `php artisan tinker`, lalu ketik perintah ini dengan data Anda sendiri:
+
+```php
+App\Models\User::create(['name' => 'Admin', 'username' => 'admin', 'email' => 'admin@example.com', 'password' => 'ganti-password-ini']);
+```
+
+Login memakai **username**, bukan email. Jangan memakai `php artisan db:seed`, karena belum mengisi username sehingga gagal.
+
+### 5. Jalankan
+
 ```bash
 php artisan serve
 ```
 
-Buka browser: http://localhost:8000
+Buka http://localhost:8000. Untuk database baru, isi dulu pangkalan, pelanggan, dan kurir di **Master Data**, lalu buat periode pertama.
 
----
+Kalau aplikasi dibuka lewat internet, ubah `APP_ENV=production` dan `APP_DEBUG=false` di `.env`.
 
-## Cara Pakai (Alur Kerja Bulanan)
-
-### A. Awal Bulan — Buat Periode
-1. Klik **📅 Periode** → **Buat Periode Baru**
-2. Isi bulan & tahun
-3. Isi saldo awal (dari penutupan bulan lalu):
-   - Stok tabung sisa
-   - Saldo kas fisik
-   - Saldo rekening penampung
-   - Tabung DO bulan lalu yang belum lunas
-
-### B. Harian — Input DO
-1. Klik **📦 DO Agen** → **+ Input DO**
-2. Pilih pangkalan, isi tanggal + qty + harga (terisi dari harga modal periode)
-3. DO otomatis masuk rekap grid
-
-### C. Harian — Input Distribusi
-1. Klik **🚚 Distribusi** → **+ Input Harian Bulk**
-2. Pilih tanggal, kurir (Epul)
-3. Tambah baris per customer:
-   - Qty, harga/tabung (18000-20000)
-   - Status bayar: Lunas / Tunda / Sebagian
-4. Untuk Angga & Sukmedi (★): pilih status **Tunda** jika belum bayar
-5. Klik **Simpan Semua**
-
-### D. Harian — Catat Setoran Kurir
-1. Klik **🏦 Transfer** → Tab **Setoran Kurir**
-2. Input nominal setoran kurir ke rekening penampung (+ biaya admin jika ada)
-
-### E. Harian/Berkala — Input Pengeluaran
-1. Klik **💸 Cashflow**
-2. Input pengeluaran: bensin, rokok, sopir, oli, dll per tanggal
-
-### F. Berkala — Transfer Penampung ke Rek Utama
-1. Klik **🏦 Transfer** → Tab **Transfer ke Rek Utama**
-2. Input nominal transfer
-3. Alokasikan ke DO mana yang dilunasi (klik **+ Tambah DO**)
-4. Klik **Simpan Transfer & Update Status DO**
-5. Status DO otomatis terupdate (lunas/sebagian)
-
-### G. Akhir Bulan — Bayar Kontrak & Gaji
-1. Klik **📊 Ringkasan** → Bagian **Piutang & Kewajiban**
-2. Klik **↻ Recalculate Kontrak** untuk update nilai Sukmedi (1000×total DO)
-3. Tandai kontrak Angga & Sukmedi sebagai **Lunas**
-4. Gaji Epul otomatis terhitung di Ringkasan
-
-### H. Tutup Periode
-1. Klik **📅 Periode** → klik **Tutup** pada periode berjalan
-2. Saldo akhir akan dicatat untuk dijadikan saldo awal bulan berikutnya
-
----
-
-## Catatan Penting
-
-### Kontrak Khusus
-| Pihak   | Tipe        | Tarif          | Harga Distribusi | Setoran        |
-|---------|-------------|----------------|-----------------|----------------|
-| Sukmedi | Per DO      | 1000×total DO  | 18.000/tabung   | Bisa ditunda   |
-| Angga   | Flat Bulanan| 600.000/bulan  | 18.000/tabung   | Bisa ditunda   |
-
-### Alur Pembayaran DO
-```
-Penjualan Gas → Kurir (Epul) → Rekening Penampung → Rekening Utama → Lunasi DO Agen
-```
-
-### Piutang DO Carry-Over
-- DO yang belum lunas di bulan sebelumnya tetap muncul di halaman Transfer
-- Bisa dialokasikan di bulan berikutnya
-
-### Catatan `net_amount` di CourierDeposit
-Jika MySQL Anda tidak support `storedAs` (generated column), ganti baris tersebut di migration:
-```php
-// Ganti ini:
-$table->bigInteger('net_amount')->storedAs('amount - admin_fee');
-// Dengan ini:
-$table->bigInteger('net_amount')->default(0);
-```
-Dan update di controller:
-```php
-CourierDeposit::create([...] + ['net_amount' => $request->amount - ($request->admin_fee ?? 0)]);
-```
-
----
-
-## Struktur Database
+## Alur kerja bulanan
 
 ```
-periods               → periode bulanan
-outlets               → 4 pangkalan (Angga, Arief, Fahrul, Sukmedi)
-customers             → customer distribusi harian
-couriers              → kurir (Epul)
-delivery_orders       → DO dari agen per pangkalan
-distributions         → distribusi harian kurir ke customer
-daily_expenses        → pengeluaran operasional harian
-courier_deposits      → setoran kurir ke rekening penampung
-account_transfers     → transfer penampung ke rekening utama
-account_transfer_do   → pivot: transfer ↔ DO (alokasi pembayaran)
-outlet_contract_payments → pembayaran kontrak pangkalan per periode
+Penjualan → kas kurir → rekening penampung → rekening utama → DO agen lunas
 ```
+
+### Awal bulan: buat periode
+
+**Periode → + Buat Baru.** Stok, kas, penampung, dan tabungan awal terisi dari akhir bulan sebelumnya. Cocokkan dengan keadaan sebenarnya, lalu periksa harga modal per tabung.
+
+DO bulan lalu yang belum lunas ditampilkan di form dan tetap bisa dibayar dari Transfer. Isi bagian *DO Belum Lunas dari Bulan Lalu* hanya untuk utang yang belum tercatat di aplikasi.
+
+### Harian
+
+1. **DO Agen → + Input DO** setiap tabung datang.
+2. **Distribusi → + Input Bulk** untuk penjualan hari itu. Harga terisi otomatis dan bisa diubah. Pilih status Lunas, Tunda, atau Sebagian. Pelanggan baru bisa didaftarkan langsung dari form.
+3. **Keuangan → + Input Bulk** untuk bensin, makan, dan pengeluaran lain.
+4. **Transfer → Setoran** saat kurir menyetor ke penampung. Biaya admin diisi terpisah.
+
+### Berkala: bayar DO
+
+**Transfer → Transfer.** Isi nominal dan pilih DO yang dilunasi. Status DO berubah otomatis, dan kelebihan nominalnya masuk Tabungan.
+
+### Akhir bulan
+
+1. Catat gaji, sewa ruko, dan kontrak pangkalan di **Keuangan**. Yang bertanggal 1–10 dihitung sebagai biaya bulan sebelumnya.
+2. Periksa hasilnya di **Analisis Periode**.
+3. Klik **Backup Database**.
+4. Tutup bulan di **Periode**. Periode yang sudah ditutup tidak bisa dibuka kembali.
+
+## Aturan perhitungan
+
+- **Harga jual awal:** Rp 18.500 per tabung, Rp 18.000 untuk pelanggan yang terhubung ke pangkalan. Rumah, Bocor, dan Sopir memakai harga modal.
+- **Untung/rugi** = penjualan − modal − biaya usaha − kontrak pangkalan − tabung bocor. Penjualan yang belum dibayar tetap dihitung. Pengeluaran Rumah dan Tabungan adalah pengambilan pribadi, bukan kerugian.
+- **Kas** = kas awal + pembayaran pelanggan − pengeluaran − setoran kurir − biaya admin.
+- **Penampung** = saldo awal + setoran kurir − transfer − pemakaian penampung.
+- **Stok** = stok awal + DO bulan ini − distribusi. DO carry-over tidak menambah stok.
+- **Utang pelanggan:** pembayaran yang melebihi nilai pembelian dipakai melunasi utang yang lebih lama. Rumah dan Bocor tidak dihitung sebagai utang.
+- **Carry-over:** DO utang bulan lalu dikenali dari tulisan `Carry-over` di catatannya. Jangan menghapus tulisan itu.
+
+### Kontrak pangkalan
+
+Jenis dan tarif kontrak diatur di **Master Data → Pangkalan**. Pembayarannya dicatat sebagai pengeluaran di Keuangan. Lembar "Kontrak Pangkalan" di Export Excel selalu bertuliskan "Belum Lunas", jadi jangan dijadikan acuan.
+
+## Backup dan pemulihan
+
+**Menu akun → Backup Database** mengunduh seluruh database sebagai file `.sql.gz`. Tidak ada backup otomatis, jadi lakukan rutin dan simpan salinannya di luar komputer. File ini berisi data pelanggan dan tidak dienkripsi.
+
+Pemulihan **menimpa** semua data di database tujuan. Impor filenya lewat phpMyAdmin, atau lewat terminal (Git Bash atau Linux):
+
+```bash
+gzip -dc backup-rekap-gas-TANGGAL.sql.gz | mysql -h HOST -u USER -p --default-character-set=utf8mb4 NAMA_DATABASE
+```
+
+## Untuk pengembang
+
+```bash
+composer dev       # server lokal
+composer test      # semua tes, memakai SQLite di memori (tidak menyentuh data asli)
+vendor/bin/pint    # gaya kode
+```
+
+Jalankan tes setiap kali mengubah rumus. `tests/Feature/MoneyFormulaTest.php` menjaga saldo, untung/rugi, pelunasan DO, dan utang dengan angka hitungan manual.
+
+Penjelasan arsitektur dan kesepakatan kode ada di [CLAUDE.md](CLAUDE.md).

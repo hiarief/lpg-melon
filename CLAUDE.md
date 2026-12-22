@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Laravel 12 (PHP ^8.2) app for bookkeeping an LPG 3kg gas reseller ("Rekap Gas LPG"): monthly periods, supplier DOs, daily distributions to customers, cashflow, courier deposits/transfers, savings. UI text, comments and domain terms are in Indonesian. It is a server-rendered Blade web app only; the JSON API for the old Flutter app has been removed.
 
-The README is in Indonesian and useful for the business workflow and contract rules, but its install steps and "Laravel 11" heading are outdated.
+The README is in Indonesian and covers installation, the monthly workflow and the calculation rules; update it when those change.
 
 ## Commands
 
@@ -28,7 +28,7 @@ The app targets MySQL/MariaDB (the local `.env` uses `mysql`), but `phpunit.xml`
 
 "Backup Database" in the avatar menu (`POST /backup`, `App\Services\DatabaseBackup`) opens `layouts/partials/backup-modal`, which reads per-table progress as streamed JSON lines and then downloads the whole database as `.sql.gz`; nothing is kept on disk and there is no schedule (owner's choice). It dumps through PDO, not `mysqldump`, because the server is MariaDB 10.4 and the local client is MySQL 9; generated columns are left out of the inserts.
 
-`DatabaseSeeder` only creates a test user; it does not seed the outlets, customers or courier the README describes. Login is by `username`, not email.
+`DatabaseSeeder` fails because its user has no `username`; create the first user with tinker (see README). Login is by `username`, not email.
 
 ## Architecture
 
