@@ -483,6 +483,17 @@ select.field-select.field-select-inline { max-width: 220px; }
 .do-modal-sub { font-size: 11px; color: var(--text3); }
 .do-modal-x { padding: 0 4px; font-size: 22px; line-height: 1; color: var(--text3); background: none; border: none; }
 .do-modal-body { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px; overflow-y: auto; }
+
+/* — Backup: modal proses — */
+.backup-modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.backup-panel { max-width: 460px; }
+.backup-head-text { flex: 1; min-width: 0; }
+.backup-percent { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--melon-dark); }
+.backup-percent.is-error { color: var(--c-danger); }
+.backup-fill { transition: width .2s; }
+.backup-fill.is-error { background: var(--c-danger); }
+.backup-log { height: 220px; padding: 10px 12px; overflow-y: auto; font-family: ui-monospace, Consolas, monospace; font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; color: var(--text2); background: var(--gray-100); border: 1px solid var(--border); border-radius: var(--r-md); }
+.backup-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .dm-grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .dm-stat, .dm-card, .dm-tf, .dm-note { padding: 10px 12px; border-radius: 10px; }
 .dm-stat-l { font-size: 10px; font-weight: 600; }

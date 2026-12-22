@@ -26,6 +26,8 @@ The app targets MySQL/MariaDB (the local `.env` uses `mysql`), but `phpunit.xml`
 
 `total_value` (delivery_orders, distributions) and `courier_deposits.net_amount` (`amount - admin_fee`) are stored generated columns: never write to them.
 
+"Backup Database" in the avatar menu (`POST /backup`, `App\Services\DatabaseBackup`) opens `layouts/partials/backup-modal`, which reads per-table progress as streamed JSON lines and then downloads the whole database as `.sql.gz`; nothing is kept on disk and there is no schedule (owner's choice). It dumps through PDO, not `mysqldump`, because the server is MariaDB 10.4 and the local client is MySQL 9; generated columns are left out of the inserts.
+
 `DatabaseSeeder` only creates a test user; it does not seed the outlets, customers or courier the README describes. Login is by `username`, not email.
 
 ## Architecture

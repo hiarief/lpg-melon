@@ -65,6 +65,10 @@
                     <span class="ami-icon">🔑</span>
                     <span class="ami-label">Ganti Password</span>
                 </a>
+                <button type="button" class="avatar-menu-item" @click="open = false; $dispatch('start-backup')">
+                    <span class="ami-icon">💾</span>
+                    <span class="ami-label">Backup Database</span>
+                </button>
             </div>
 
             <div class="avatar-menu-footer">
@@ -225,6 +229,7 @@
         </form>
     </div>
 </div>
+@include('layouts.partials.backup-modal')
 @stack('scripts')
 {{-- Cegah data tercatat dua kali: form POST hanya terkirim sekali walau tombolnya diklik berulang --}}
 <script>

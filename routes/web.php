@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CashflowController;
 use App\Http\Controllers\DeliveryOrderController;
 use App\Http\Controllers\DistributionController;
@@ -35,6 +36,9 @@ Route::middleware('auth')->group(function () {
     // Ganti password
     Route::get('/password', [AuthController::class, 'showChangePassword'])->name('password.form');
     Route::post('/password', [AuthController::class, 'changePassword'])->name('password.change');
+
+    // Unduh backup database
+    Route::post('/backup', BackupController::class)->name('backup');
 
     // ─── PERIODS ─────────────────────────────────────────────────────────────
     Route::prefix('periods')
