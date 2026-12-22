@@ -35,7 +35,7 @@ class CustomerPickerTest extends TestCase
         Customer::create(['name' => 'Agus']);
         Customer::create(['name' => 'Lama', 'is_active' => false]);
 
-        $this->postJson('/distributions/customers', ['name' => 'AGUS'])->assertUnprocessable()->assertJsonPath('message', 'Agus sudah terdaftar. Pilih dari daftar.');
+        $this->postJson('/distributions/customers', ['name' => 'AGUS'])->assertUnprocessable()->assertJsonPath('message', 'Agus sudah terdaftar. Pakai yang sudah ada, atau bedakan namanya.');
         $this->postJson('/distributions/customers', ['name' => 'lama'])->assertUnprocessable()->assertJsonPath('message', 'Lama sudah terdaftar tetapi nonaktif. Aktifkan dulu di Data Master.');
         $this->postJson('/distributions/customers', ['name' => ''])->assertUnprocessable();
         $this->assertDatabaseCount('customers', 2);

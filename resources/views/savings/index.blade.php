@@ -122,7 +122,7 @@
 
                     @forelse($rows as $r)
                     @php $s = $r['saving']; @endphp
-                    <tr class="{{ $s->type === 'out' ? 'u-bg-subtle' : '' }}">
+                    <tr class="{{ $s->type === 'out' ? 'u-bg-subtle' : '' }} {{ ($prevDay ?? null) !== ($prevDay = $s->entry_date->format('Y-m-d')) ? 'day-start' : '' }}">
                         <td class="u-ws-nowrap">{{ $s->entry_date->format('d/m/Y') }}</td>
                         <td class="u-fs-11px u-minw-140px">
                             @foreach($s->accountTransfer?->deliveryOrders ?? [] as $do)

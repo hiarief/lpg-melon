@@ -147,7 +147,7 @@
                     </thead>
                     <tbody>
                         @forelse($deposits as $dep)
-                        <tr>
+                        <tr class="{{ ($prevDay ?? null) !== ($prevDay = $dep->deposit_date->format('Y-m-d')) ? 'day-start' : '' }}">
                             <td>{{ $dep->deposit_date->format('d/m/Y') }}</td>
                             <td class="bold">{{ $dep->courier->name }}</td>
                             <td class="r">Rp {{ number_format($dep->amount + $dep->admin_fee, 0, ',', '.') }}</td>
@@ -357,7 +357,7 @@
                     </thead>
                     <tbody>
                         @forelse($transfers as $tf)
-                        <tr>
+                        <tr class="{{ ($prevDay ?? null) !== ($prevDay = $tf->transfer_date->format('Y-m-d')) ? 'day-start' : '' }}">
                             <td>{{ $tf->transfer_date->format('d/m/Y') }}</td>
                             <td>{{ $tf->deliveryOrders->first()?->do_date->format('d/m/Y') ?? '-' }}</td>
                             <td class="r bold u-c-info">Rp {{ number_format($tf->amount, 0, ',', '.') }}</td>
@@ -439,7 +439,7 @@
                     </thead>
                     <tbody>
                         @forelse($withdrawals as $w)
-                        <tr>
+                        <tr class="{{ ($prevDay ?? null) !== ($prevDay = $w->withdrawal_date->format('Y-m-d')) ? 'day-start' : '' }}">
                             <td>{{ $w->withdrawal_date->format('d/m/Y') }}</td>
                             <td class="r bold u-c-danger">Rp {{ number_format($w->amount, 0, ',', '.') }}</td>
                             <td>{{ $w->notes }}</td>
@@ -484,7 +484,7 @@
                             <td class="r bold u-c-info">Rp {{ number_format($period->opening_penampung, 0, ',', '.') }}</td>
                         </tr>
                         @foreach($balanceRows as $row)
-                        <tr>
+                        <tr class="{{ ($prevDay ?? null) !== ($prevDay = $row['date']->format('Y-m-d')) ? 'day-start' : '' }}">
                             <td>{{ $row['date']->format('d/m/Y') }}</td>
                             <td>{{ $row['desc'] }}</td>
                             <td class="r {{ $row['type']==='in' ? 'u-c-melon-dark' : 'u-c-text3' }} {{ $row['type']==='in' ? 'u-fw-600' : 'u-fw-400' }}">

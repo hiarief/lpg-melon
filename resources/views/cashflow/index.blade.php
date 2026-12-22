@@ -489,7 +489,7 @@
                 @php
                     $totalExpense += $exp->amount;
                 @endphp
-                <tr>
+                <tr class="{{ ($prevDay ?? null) !== ($prevDay = $exp->expense_date->format('Y-m-d')) ? 'day-start' : '' }}">
                     <td>{{ $exp->expense_date->format('d/m/Y') }}</td>
                     <td><span class="badge badge-orange">{{ $exp->categoryLabel() }}</span></td>
                     <td class="u-c-text3">{{ $exp->description ?: '—' }}</td>

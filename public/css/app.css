@@ -361,7 +361,7 @@ select.field-select.field-select-inline { max-width: 220px; }
 /* — tabel — */
 .scroll-x, .rk-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .scroll-y { max-height: 240px; overflow-y: auto; }
-:is(.scroll-x, .rk-scroll)::-webkit-scrollbar { height: 6px; }
+:is(.scroll-x, .rk-scroll)::-webkit-scrollbar { width: 6px; height: 6px; }
 :is(.scroll-x, .rk-scroll)::-webkit-scrollbar-thumb { background: var(--gray-300); border-radius: var(--r-full); }
 
 .mob-table, .do-table, .rank-table, .rk-table, .bulk-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -387,6 +387,23 @@ select.field-select.field-select-inline { max-width: 220px; }
 .sticky-col-header, .sticky-col-header-lg { position: sticky; left: 0; z-index: 2; background: var(--gray-50); }
 :where(.sticky-col-body, .sticky-col-body-lg) { background: inherit; }
 .sticky-col-total { background: var(--melon-light); }
+
+/* Garis tipis antar kolom, dan garis lebih tegas di baris pertama tiap tanggal (.day-start).
+   Memakai box-shadow karena border tidak ikut bergeser bersama kolom yang beku. */
+:is(.mob-table, .rank-table, .rk-table) { --table-line: rgba(15, 40, 30, .08); --day-line: rgba(15, 40, 30, .28); }
+:is(.mob-table, .rank-table, .rk-table) :is(th, td) { box-shadow: inset -1px 0 var(--table-line); }
+.mob-table tr.day-start td { box-shadow: inset -1px 0 var(--table-line), inset 0 1px var(--day-line); }
+
+/* Beku otomatis untuk semua tabel laporan (tabel input di dalam form tidak ikut):
+   baris judul saat digeser ke bawah, kolom pertama saat digeser ke samping.
+   Class freeze-2: yang beku kolom kedua, untuk tabel yang diawali nomor urut. */
+:is(.scroll-x, .rk-scroll):not(form *) { max-height: 70vh; overflow: auto; }
+:is(.scroll-x, .rk-scroll):not(form *) thead th { position: sticky; top: 0; z-index: 3; box-shadow: inset 0 -1px var(--border), inset -1px 0 var(--table-line); }
+:is(.scroll-x, .rk-scroll):not(form *) table:not(.freeze-2) tr > :first-child:not([colspan]),
+:is(.scroll-x, .rk-scroll):not(form *) table.freeze-2 tr > :nth-child(2):not([colspan]) { position: sticky; left: 0; }
+:where(.scroll-x, .rk-scroll):where(:not(form *)) :where(table:not(.freeze-2) tbody tr > :first-child, table.freeze-2 tbody tr > :nth-child(2)) { z-index: 1; background: inherit; }
+:is(.scroll-x, .rk-scroll):not(form *) thead th:is(:first-child, .u-right-0),
+:is(.scroll-x, .rk-scroll):not(form *) .freeze-2 thead th:nth-child(2) { z-index: 4 !important; }
 .day-cell { padding: 6px 2px !important; text-align: center !important; }
 .day-cell-th { width: 30px; text-align: center !important; }
 .grid-hdr { font-size: 11px; font-weight: 700; color: var(--text2); }
@@ -565,7 +582,8 @@ select.field-select.field-select-inline { max-width: 220px; }
 
 /* Ponsel: kolom kanan yang menempel akan menutupi data, biarkan ikut bergeser */
 @media (max-width: 640px) {
-    td.u-pos-sticky.u-right-0, th.u-pos-sticky.u-right-0 { position: static !important; }
+    td.u-pos-sticky.u-right-0 { position: static !important; }
+    th.u-pos-sticky.u-right-0 { right: auto !important; }
 }
 
 /* ═══════════════ 6. UTILITY ═══════════════ */

@@ -42,4 +42,18 @@ class Customer extends Model
     {
         return $this->type === 'contract';
     }
+
+    /** Tolak nama yang sudah dipakai pelanggan lain (huruf besar/kecil diabaikan). */
+    public static function rejectDuplicateName(string $name, ?int $exceptId = null): void
+    {
+        $same = static::whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
+            ->when($exceptId, fn ($q) => $q->whereKeyNot($exceptId))
+            ->orderByDesc('is_active')->first();
+
+        if ($same) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['name' => $same->is_active
+                ? "{$same->name} sudah terdaftar. Pakai yang sudah ada, atau bedakan namanya."
+                : "{$same->name} sudah terdaftar tetapi nonaktif. Aktifkan dulu di Data Master."]);
+        }
+    }
 }

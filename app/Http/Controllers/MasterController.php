@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Courier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class MasterController extends Controller
 {
@@ -50,7 +51,11 @@ class MasterController extends Controller
             'type'      => 'required|in:regular,contract',
             'outlet_id' => 'nullable|exists:outlets,id',
         ]);
-        DB::transaction(fn () => Customer::create($request->only('name','type','outlet_id') + ['is_active' => true]));
+        $name = Str::squish($request->name);
+        DB::transaction(function () use ($request, $name) {
+            Customer::rejectDuplicateName($name);
+            Customer::create(['name' => $name, 'is_active' => true] + $request->only('type','outlet_id'));
+        });
         return back()->with('success', 'Customer disimpan.');
     }
 
@@ -62,7 +67,11 @@ class MasterController extends Controller
             'outlet_id' => 'nullable|exists:outlets,id',
             'is_active' => 'boolean',
         ]);
-        DB::transaction(fn () => $customer->update($request->only('name','type','outlet_id') + ['is_active' => $request->boolean('is_active')]));
+        $name = Str::squish($request->name);
+        DB::transaction(function () use ($request, $customer, $name) {
+            Customer::rejectDuplicateName($name, $customer->id);
+            $customer->update(['name' => $name, 'is_active' => $request->boolean('is_active')] + $request->only('type','outlet_id'));
+        });
         return back()->with('success', 'Customer diupdate.');
     }
 

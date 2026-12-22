@@ -38,6 +38,10 @@ class DistributionController extends Controller
         $customers   = Customer::where('is_active', true)
             ->orWhereHas('distributions', fn ($q) => $q->where('period_id', $period->id))
             ->orderBy('name')->get();
+        // Rekap hanya memuat yang bertransaksi; sisanya tampil di daftar terpisah
+        [$buyers, $nonBuyers] = $customers->partition(fn ($c) => $distributions->contains('customer_id', $c->id));
+        $nonBuyers->loadMax(['distributions as last_dist_date' => fn ($q) => $q
+            ->where('dist_date', '<', sprintf('%04d-%02d-01', $period->year, $period->month))], 'dist_date');
         $couriers    = Courier::where('is_active', true)->get();
         $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $period->month, $period->year);
         $totalDoQty  = $this->getTotalDoQty($period);
@@ -55,7 +59,7 @@ class DistributionController extends Controller
         return view('distributions.index', compact(
             'customerOptions',
             'period', 'periods', 'distributions',
-            'customers', 'couriers', 'daysInMonth',
+            'customers', 'buyers', 'nonBuyers', 'couriers', 'daysInMonth',
             'grid', 'customerTotals', 'totalDoQty',
             'summaryData',
             'dailyFull',
@@ -229,17 +233,11 @@ class DistributionController extends Controller
     /** Daftarkan pelanggan baru langsung dari form distribusi (JSON). */
     public function storeCustomer(Request $request)
     {
-        $name = $request->validate(['name' => 'required|string|max:100'])['name'];
+        $name = Str::squish($request->validate(['name' => 'required|string|max:100'])['name']);
         $period = Period::resolve($request->period_id);
 
         $customer = DB::transaction(function () use ($name) {
-            $same = Customer::whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->orderByDesc('is_active')->first();
-
-            if ($same) {
-                throw ValidationException::withMessages(['name' => $same->is_active
-                    ? "{$same->name} sudah terdaftar. Pilih dari daftar."
-                    : "{$same->name} sudah terdaftar tetapi nonaktif. Aktifkan dulu di Data Master."]);
-            }
+            Customer::rejectDuplicateName($name);
 
             return Customer::create(['name' => Str::ucwords($name), 'type' => 'regular', 'is_active' => true]);
         });

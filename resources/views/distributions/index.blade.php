@@ -265,7 +265,7 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
         @if($rankPiutang->count() > 0)
         <div class="u-overflow-hidden u-bd-1px_solid_border u-r-radius-sm">
             <div class="scroll-x">
-                <table class="rank-table">
+                <table class="rank-table freeze-2">
                     <thead>
                         <tr>
                             <th class="u-w-32px">#</th>
@@ -355,7 +355,7 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
                 </tr>
             </thead>
             <tbody>
-                @foreach($customers as $c)
+                @foreach($buyers as $c)
                 @php
                     $t        = $customerTotals[$c->id] ?? ['qty' => 0, 'total_value' => 0, 'paid' => 0];
                     $avgHarga = $t['qty'] > 0 ? round($t['total_value'] / $t['qty']) : 0;
@@ -370,7 +370,7 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
                     </td>
                     @for($day = 1; $day <= $daysInMonth; $day++)
                     @php $cell = $grid[$c->id][$day] ?? null; @endphp
-                    <td class="r u-p-6px_2px u-fs-10px">
+                    <td class="r u-fs-10px">
                         @if($cell)
                             <span class="{{ $cell['payment_status'] === 'deferred' ? 'u-c-warn' : ($cell['payment_status'] === 'partial' ? 'u-c-info' : 'u-c-melon-dark') }} u-fw-600"title="Nilai: Rp {{ number_format($cell['total_value'], 0, ',', '.') }} | Bayar: Rp {{ number_format($cell['paid_amount'], 0, ',', '.') }}">
                                 {{ $cell['qty'] }}{{ count($cell['ids']) > 1 ? '*' : '' }}
@@ -529,12 +529,90 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
         <span><span class="u-c-danger u-fw-600">Merah</span> = Piutang</span>
     </div>
 </div>
+{{-- Customer aktif tanpa transaksi di periode ini --}}
+@if($nonBuyers->isNotEmpty())
+<div class="s-card">
+    <div class="s-card-header">💤 Customer Tanpa Transaksi — {{ $period->label }} ({{ $nonBuyers->count() }})</div>
+    <div class="scroll-x">
+        <table class="mob-table">
+            <thead>
+                <tr>
+                    <th>Customer</th>
+                    <th>Terakhir Beli</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($nonBuyers as $c)
+                <tr>
+                    <td class="bold">{{ $c->name }}@if($c->type === 'contract') <span class="u-c-orange">★</span>@endif</td>
+                    <td class="{{ $c->last_dist_date ? '' : 'text-muted' }}">
+                        {{ $c->last_dist_date ? \Carbon\Carbon::parse($c->last_dist_date)->format('d/m/Y') : 'Belum pernah' }}
+                    </td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</div>
+@endif
 {{-- ══════════════════════════════════════════════════════════
     DETAIL DISTRIBUSI
 ══════════════════════════════════════════════════════════ --}}
-<div class="s-card">
+@php
+    // [tanggal, qty, nilai, margin, bayar, selisih] per baris, untuk total sesuai tanggal yang dipilih
+    $detailRows = $distributions->map(fn ($d) => [
+        $d->dist_date->day,
+        (int) $d->qty,
+        $d->totalValue(),
+        max(0, $d->totalValue() - $d->qty * $period->cost_price),
+        (int) $d->paid_amount,
+        max(0, $d->totalValue() - $d->paid_amount),
+    ])->values();
+@endphp
+<div class="s-card" x-data="{
+        rows: @js($detailRows),
+        from: 0, to: 0,
+        init() {
+            // Setelah Edit/Bayar/Hapus, kembali ke tanggal yang tadi dilihat
+            const saved = sessionStorage.getItem('dist-range-{{ $period->id }}');
+            sessionStorage.removeItem('dist-range-{{ $period->id }}');
+            if (saved) [this.from, this.to] = saved.split('-').map(Number);
+        },
+        remember() { if (this.from) sessionStorage.setItem('dist-range-{{ $period->id }}', this.from + '-' + this.to); },
+        setFrom(day) {
+            // Tanpa rentang, tanggal akhir ikut tanggal awal
+            if (!day || this.to === this.from || this.to < day) this.to = day;
+            this.from = day;
+            this.$refs.box.scrollTop = 0;
+        },
+        shown(day) { return !this.from || (day >= this.from && day <= this.to); },
+        get active() { return this.rows.filter(r => this.shown(r[0])); },
+        sum(i) { return this.active.reduce((s, r) => s + r[i], 0).toLocaleString('id-ID'); }
+    }">
     <div class="s-card-header">📋 Detail Distribusi</div>
-    <div class="scroll-x">
+    <div class="u-d-flex u-fxw-wrap u-ai-center u-gap-8px u-p-10px_14px">
+        <span class="u-fs-12px u-c-text3">Tanggal</span>
+        <select class="field-select field-select-inline" aria-label="Dari tanggal" :value="from" @change="setFrom(+$event.target.value)">
+            <option value="0">Semua</option>
+            @for($d = 1; $d <= $daysInMonth; $d++)
+                <option value="{{ $d }}">{{ $d }}</option>
+            @endfor
+        </select>
+        <span class="u-fs-12px u-c-text3">s/d</span>
+        <select class="field-select field-select-inline" aria-label="Sampai tanggal" :value="to" :disabled="!from"
+            @change="to = +$event.target.value; $refs.box.scrollTop = 0">
+            <option value="0" disabled>-</option>
+            @for($d = 1; $d <= $daysInMonth; $d++)
+                <option value="{{ $d }}" :disabled="{{ $d }} < from">{{ $d }}</option>
+            @endfor
+        </select>
+        <button type="button" x-show="from" x-cloak @click="setFrom(0)" class="link-btn-sm">Tampilkan semua</button>
+    </div>
+    <div class="u-p-10px_14px u-fs-12px u-c-text2">
+        <strong x-text="active.length"></strong> transaksi · <strong x-text="sum(1)"></strong> tabung ·
+        Nilai <strong x-text="'Rp ' + sum(2)"></strong> · Dibayar <strong x-text="'Rp ' + sum(4)"></strong>
+    </div>
+    <div class="scroll-x" x-ref="box" @submit="remember()">
         <table class="mob-table">
             <thead>
                 <tr>
@@ -571,7 +649,7 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
                     $totalBayar   += $dist->paid_amount;
                     $totalSelisih += max(0, $distSelisih);
                 @endphp
-                <tr class="{{ $dist->customer->type === 'contract' ? 'row-contract' : '' }}">
+                <tr x-show.immediate="shown({{ $dist->dist_date->day }})" class="{{ $dist->customer->type === 'contract' ? 'row-contract' : '' }} {{ ($prevDay ?? null) !== ($prevDay = $dist->dist_date->format('Y-m-d')) ? 'day-start' : '' }}">
                     <td>{{ $dist->dist_date->format('d/m') }}</td>
                     <td class="bold">{{ $dist->customer->name }}</td>
                     <td class="text-muted">{{ $dist->courier->name }}</td>
@@ -597,7 +675,7 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
                     @if($period->status === 'open')
                     <td>
                         <div class="action-links action-links-wrap">
-                            <a href="{{ route('distributions.edit', $dist) }}" class="link-btn-sm">Edit</a>
+                            <a href="{{ route('distributions.edit', $dist) }}" @click="remember()" class="link-btn-sm">Edit</a>
                             @if(in_array($dist->payment_status, ['deferred','partial']))
                                 <button onclick="document.getElementById('pay-{{ $dist->id }}').classList.toggle('hidden')"
                                         class="link-btn-sm u-c-melon-dark">Bayar</button>
@@ -626,16 +704,19 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
                     <td colspan="10" class="empty-row-cell">Belum ada distribusi.</td>
                 </tr>
                 @endforelse
+                <tr x-show.immediate="rows.length && !active.length" x-cloak>
+                    <td colspan="11" class="empty-row-cell">Tidak ada distribusi di tanggal ini.</td>
+                </tr>
                 <tr class="total-row-light">
                     <td colspan="3" class="r">TOTAL</td>
-                    <td class="r">{{ number_format($totalQty, 0, ',', '.') }}</td>
+                    <td class="r" x-text="sum(1)">{{ number_format($totalQty, 0, ',', '.') }}</td>
                     <td></td>
-                    <td class="r">{{ number_format($totalNilai, 0, ',', '.') }}</td>
-                    <td class="r u-c-ok-ink">
+                    <td class="r" x-text="sum(2)">{{ number_format($totalNilai, 0, ',', '.') }}</td>
+                    <td class="r u-c-ok-ink" x-text="sum(3)">
                         {{ number_format($totalMargin, 0, ',', '.') }}
                     </td>
-                    <td class="r">{{ number_format($totalBayar, 0, ',', '.') }}</td>
-                    <td class="r u-c-danger">
+                    <td class="r" x-text="sum(4)">{{ number_format($totalBayar, 0, ',', '.') }}</td>
+                    <td class="r u-c-danger" x-text="sum(5)">
                         {{ number_format($totalSelisih, 0, ',', '.') }}
                     </td>
                     <td colspan="{{ $period->status === 'open' ? 2 : 1 }}"></td>

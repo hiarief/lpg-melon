@@ -259,7 +259,7 @@
 <div class="s-card">
     <div class="s-card-header">🏆 Ranking Piutang per Pangkalan</div>
     <div class="scroll-x">
-        <table class="mob-table">
+        <table class="mob-table freeze-2">
             <thead>
                 <tr>
                     <th class="u-w-28px">#</th>
@@ -342,7 +342,7 @@
             </thead>
             <tbody>
                 @forelse($dos as $do)
-                <tr>
+                <tr class="{{ ($prevDay ?? null) !== ($prevDay = $do->do_date->format('Y-m-d')) ? 'day-start' : '' }}">
                     <td>{{ $do->do_date->format('d/m/Y') }}</td>
                     <td class="bold">{{ $do->outlet->name }}</td>
                     <td class="r bold">{{ number_format($do->qty, 0, ',', '.') }}</td>
@@ -430,7 +430,7 @@
             </thead>
             <tbody>
                 @foreach($carryoverDOs as $do)
-                <tr>
+                <tr class="{{ ($prevDay ?? null) !== ($prevDay = $do->do_date->format('Y-m-d')) ? 'day-start' : '' }}">
                     <td class="text-muted">{{ $do->do_date->format('d/m/Y') }}</td>
                     <td class="bold">{{ $do->outlet->name }}</td>
                     <td class="r bold">{{ number_format($do->qty, 0, ',', '.') }}</td>
