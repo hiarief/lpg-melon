@@ -113,8 +113,8 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
             </div>
             @endif
 
-            {{-- Prev unpaid DO (create mode) --}}
-            @if(!$isEdit && $prevUnpaidDOs->count() > 0)
+            {{-- DO lama yang belum lunas --}}
+            @if($prevUnpaidDOs->count() > 0)
             <div class="u-bg-subtle u-bd-1px_solid_danger-line u-r-sm u-p-10px_12px u-mb-10px u-fs-11px">
                 <div class="u-fw-600 u-c-danger u-mb-6px">📋 DO yang masih belum lunas:</div>
                 @foreach($prevUnpaidDOs as $udo)

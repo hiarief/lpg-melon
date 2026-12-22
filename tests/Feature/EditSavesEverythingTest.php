@@ -118,4 +118,15 @@ class EditSavesEverythingTest extends TestCase
         $this->get('/distributions/create')->assertDontSee('Pelanggan Lama')->assertDontSee('Kurir Lama');
         $this->get('/do/create')->assertDontSee('Pangkalan Lama');
     }
+
+    public function test_edit_periode_menampilkan_do_bulan_lalu_yang_belum_lunas(): void
+    {
+        $juni = Period::create(['year' => 2026, 'month' => 6, 'label' => 'Juni 2026', 'status' => 'open']);
+        $do = DeliveryOrder::create(['period_id' => $this->period->id, 'outlet_id' => 1, 'do_date' => '2026-05-30', 'qty' => 10, 'price_per_unit' => 16000, 'payment_status' => 'unpaid']);
+
+        $this->get("/periods/$juni->id/edit")->assertOk()->assertSee('DO yang masih belum lunas')->assertSee('30/05/2026');
+
+        $do->update(['payment_status' => 'paid', 'paid_amount' => 160000]);
+        $this->get("/periods/$juni->id/edit")->assertOk()->assertDontSee('DO yang masih belum lunas');
+    }
 }

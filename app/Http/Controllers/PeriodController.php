@@ -153,18 +153,11 @@ class PeriodController extends Controller
             ->orderBy('do_date')
             ->get();
 
-        // DO dari periode sebelumnya yang belum lunas (info saja)
+        // DO dari periode sebelumnya yang belum lunas (info saja), sama dengan form periode baru
         $prevPeriod = Period::whereRaw('year * 12 + month < ?', [$period->year * 12 + $period->month])
             ->orderByDesc('year')->orderByDesc('month')->first();
 
-        $prevUnpaidDOs = collect();
-        if ($prevPeriod) {
-            $prevUnpaidDOs = DeliveryOrder::with('outlet')
-                ->where('period_id', $prevPeriod->id)
-                ->whereIn('payment_status', ['unpaid', 'partial'])
-                ->where('notes', 'not like', '%Carry-over%')
-                ->get();
-        }
+        $prevUnpaidDOs = $prevPeriod ? DeliveryOrder::payableFor($prevPeriod) : collect();
 
         $prevUnpaidQty  = $prevUnpaidDOs->sum('qty');
         $prevStockSisa  = 0; // tidak relevan saat edit
