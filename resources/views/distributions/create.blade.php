@@ -14,7 +14,8 @@
     x-data="{
         status: '{{ isset($distribution) ? $distribution->payment_status : 'paid' }}',
         qty: {{ isset($distribution) ? $distribution->qty : (old('qty') ?: 0) }},
-        price: {{ isset($distribution) ? $distribution->price_per_unit : (old('price_per_unit') ?: 18000) }},
+        price: {{ isset($distribution) ? $distribution->price_per_unit : (old('price_per_unit') ?: \App\Models\Customer::PRICE) }},
+        prices: @js($prices ?? null),
         get total() { return this.qty > 0 && this.price > 0 ? this.qty * this.price : 0; },
         fmt(n) { return n > 0 ? 'Rp ' + new Intl.NumberFormat('id-ID').format(n) : '-'; }
     }">
@@ -52,7 +53,8 @@
 
             <div>
                 <label class="field-label">Customer</label>
-                <select name="customer_id" class="field-select" required>
+                <select name="customer_id" class="field-select" required
+                    @change="if (prices) price = prices[$event.target.value] ?? {{ \App\Models\Customer::PRICE }}">
                     <option value="">-- Pilih Customer --</option>
                     @foreach($customers as $c)
                         <option value="{{ $c->id }}"
@@ -73,7 +75,7 @@
                 <div>
                     <label class="field-label">Harga/Tabung (Rp)</label>
                     <input type="number" name="price_per_unit" x-model.number="price"
-                        value="{{ isset($distribution) ? $distribution->price_per_unit : old('price_per_unit', 18000) }}"
+                        value="{{ isset($distribution) ? $distribution->price_per_unit : old('price_per_unit', \App\Models\Customer::PRICE) }}"
                         min="0" max="25000" class="field-input" required>
                 </div>
             </div>

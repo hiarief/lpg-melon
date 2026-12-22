@@ -49,7 +49,10 @@ class DistributionController extends Controller
 
         $dailyFull = $this->buildFullDailyBreakdown($grid, $daysInMonth, $period->cost_price);
 
+        $prices = $customers->mapWithKeys(fn ($c) => [$c->id => $c->defaultPrice($period)]);
+
         return view('distributions.index', compact(
+            'prices',
             'period', 'periods', 'distributions',
             'customers', 'couriers', 'daysInMonth',
             'grid', 'customerTotals', 'totalDoQty',
@@ -213,7 +216,9 @@ class DistributionController extends Controller
         $customers = Customer::where('is_active', true)->orderBy('name')->get();
         $couriers  = Courier::where('is_active', true)->get();
 
-        return view('distributions.create', compact('period', 'customers', 'couriers'));
+        $prices    = $customers->mapWithKeys(fn ($c) => [$c->id => $c->defaultPrice($period)]);
+
+        return view('distributions.create', compact('period', 'customers', 'couriers', 'prices'));
     }
 
     public function store(Request $request)

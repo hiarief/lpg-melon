@@ -17,8 +17,9 @@
         showForm: false,
         date: '{{ $period->defaultDate() }}',
         courierId: '{{ $couriers->first()?->id }}',
-        rows: [{ customer_id: '', qty: '', price_per_unit: 18000, payment_status: 'paid', paid_amount: '' }],
-        addRow()    { this.rows.push({ customer_id: '', qty: '', price_per_unit: 18000, payment_status: 'paid', paid_amount: '' }) },
+        prices: @js($prices),
+        rows: [{ customer_id: '', qty: '', price_per_unit: {{ \App\Models\Customer::PRICE }}, payment_status: 'paid', paid_amount: '' }],
+        addRow()    { this.rows.push({ customer_id: '', qty: '', price_per_unit: {{ \App\Models\Customer::PRICE }}, payment_status: 'paid', paid_amount: '' }) },
         removeRow(i){ if(this.rows.length > 1) this.rows.splice(i,1) },
         totalQty()   { return this.rows.reduce((s,r)=> s + (parseInt(r.qty)||0), 0) },
         totalNilai() { return this.rows.reduce((s,r)=> s + ((parseInt(r.qty)||0)*(parseInt(r.price_per_unit)||0)), 0) },
@@ -99,6 +100,7 @@
                             <tr>
                                 <td>
                                     <select :name="'rows['+i+'][customer_id]'" x-model="row.customer_id"
+                                            @change="row.price_per_unit = prices[$event.target.value] ?? {{ \App\Models\Customer::PRICE }}"
                                             class="field-select field-sm" required>
                                         <option value="">-- Customer --</option>
                                         @foreach($customers->where('is_active', true) as $c)
