@@ -43,3 +43,11 @@ The app targets MySQL/MariaDB (the local `.env` uses `mysql`), but `phpunit.xml`
 - **Outlet contracts.** `outlets.contract_type` is `flat_monthly`, `per_do` or `none`. `OutletContractPayment` tracks the monthly amount owed per outlet. No screen edits it; only the Excel export reads it.
 - The delivery-prediction feature was removed; only its `distribution_predictions` table remains (old data kept, unused).
 - The Piutang External feature was removed; the `external_debts` table and `periods.opening_external_debt` remain unused (April 2026 still holds an opening value of 1.353.000).
+
+## Known issues the owner chose to ignore
+
+Decided 2026-12-22. Don't fix these or keep suggesting them unless the user asks:
+
+- Closed periods are not fully locked on the server: edit/delete/payment of distributions, edit/delete of DOs and expenses, and delete of deposits, transfers and savings don't check `status`. `PeriodController::destroy` also doesn't recalculate older DOs that were paid by the deleted period's transfers.
+- `OutletContractPayment` records are never marked paid (contracts are actually recorded as `kontrak_pangkalan` expenses), so the "7. Kontrak Pangkalan" export sheet always shows "Belum Lunas". Don't use it as a reference.
+- Customer debt payments have no payment date or history: they only change `distributions.paid_amount`, and the "Bayar" button is hidden once the period is closed.
