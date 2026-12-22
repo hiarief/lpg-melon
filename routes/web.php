@@ -8,7 +8,6 @@ use App\Http\Controllers\DistributionController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ExternalDebtController;
 use App\Http\Controllers\MasterController;
-use App\Http\Controllers\PayslipController;
 use App\Http\Controllers\PeriodController;
 use App\Http\Controllers\SavingController;
 use App\Http\Controllers\TransferController;
@@ -135,13 +134,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/analyze', [AnalysisController::class, 'analyze'])->name('analyze');
         });
 
-    // ─── SLIP GAJI ───────────────────────────────────────────────────────────
-    Route::prefix('payslip')
-        ->name('payslip.')
-        ->group(function () {
-            Route::get('/', [PayslipController::class, 'index'])->name('index');
-            Route::get('/{courier}', [PayslipController::class, 'show'])->name('show');
-        });
     // ─── MASTER DATA ─────────────────────────────────────────────────────────
     Route::prefix('master')
         ->name('master.')

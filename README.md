@@ -17,7 +17,6 @@
 - PHP >= 8.2
 - Composer
 - MySQL 8.0 / MariaDB 10.6+
-- Node.js (opsional, hanya jika ingin build assets lokal)
 
 ---
 

@@ -11,8 +11,8 @@ The README is in Indonesian and useful for the business workflow and contract ru
 ## Commands
 
 ```bash
-composer setup          # install, .env, key:generate, migrate, npm install/build
-composer dev            # serve + queue:listen + pail + vite (concurrently)
+composer setup          # install, .env, key:generate, migrate, no Node needed
+composer dev            # php artisan serve
 composer test           # config:clear + php artisan test
 php artisan test --filter=SomeTest            # single test / class
 php artisan test tests/Feature/ExampleTest.php
@@ -22,7 +22,7 @@ php artisan migrate
 
 ## Database
 
-The app targets MySQL/MariaDB (the local `.env` uses `mysql`), but `phpunit.xml` runs tests on in-memory SQLite and `.env.example` defaults to SQLite. Many queries use MySQL-only `DAY()` (cashflow, summary, payslip), so those pages and services fail on SQLite; a feature test that reaches them needs MySQL or a portable query. `tests/` only holds the default example tests.
+The app targets MySQL/MariaDB (the local `.env` uses `mysql`), but `phpunit.xml` runs tests on in-memory SQLite and `.env.example` defaults to SQLite. Many queries use MySQL-only `DAY()` (cashflow), so those pages fail on SQLite; a feature test that reaches them needs MySQL or a portable query. `tests/` only holds the default example tests.
 
 `total_value` (delivery_orders, distributions) and `courier_deposits.net_amount` (`amount - admin_fee`) are stored generated columns: never write to them.
 
@@ -33,13 +33,12 @@ The app targets MySQL/MariaDB (the local `.env` uses `mysql`), but `phpunit.xml`
 - **Period is the root aggregate.** `App\Models\Period` (year/month, `status` open/closed, `opening_*` balances) owns DOs, distributions, expenses, courier deposits, account transfers, external debts, contract payments and savings. `Period::current()` is the latest open period, and most screens are scoped by `period_id`. Opening balances of a new period are entered in the create form (`PeriodController`, which suggests stock and lists unpaid DOs from the previous month). Deleting is allowed only for the latest period and removes children explicitly.
 - **Web only.** All routes are in `routes/web.php` (session auth, Blade), with one controller per feature in `app/Http/Controllers`.
 - **Calculations are only partly shared, so one figure can have several implementations.**
-  - The Ringkasan (`/summary`) and Kontrak (`/contract-distributions`) menus were removed along with their routes and the contract-payment routes. Their controllers and views are still in the repo but unreachable.
-  - `/distributions/compare` shows only payable DOs, monthly profit/loss (`rumah` and `tabungan` expenses are personal withdrawals, not losses; "Sisa" also subtracts `savings` entries of type `in`; `gaji_kurir`, `ruko` and `kontrak_pangkalan` dated day 1–10 count toward the previous month) and expenses by category. `CashflowSummaryService` is no longer used; the web `CashflowController` computes its own numbers.
+  - The Ringkasan (`/summary`) and Kontrak (`/contract-distributions`) menus were removed, including their controllers and views. The `contract_distributions` table remains (old data kept, unused).
+  - `/distributions/compare` shows only payable DOs, monthly profit/loss (`rumah` and `tabungan` expenses are personal withdrawals, not losses; "Sisa" also subtracts `savings` entries of type `in`; `gaji_kurir`, `ruko` and `kontrak_pangkalan` dated day 1–10 count toward the previous month) and expenses by category. The web `CashflowController` computes its own numbers.
   - The cost price of 16.000 per tabung (HPP) is repeated as constants and literals across controllers, services and Blade views.
   - Penampung (holding account) balance is `opening_penampung + deposit amount - transfers` (`Period::penampungBalance()`). The courier pays `admin_fee` on top of `amount`, so it reduces cash but not the penampung, and surplus is already part of the transfer amount. Daily running balances are still computed separately in several places.
 - **Styling.** All CSS lives in `public/css/app.css` (tokens, shared components, then `u-*` utility classes), loaded by `layouts/partials/stylesheet`; no Vite/Tailwind. Don't add `<style>` blocks or static `style=""` in Blade. Pass dynamic values as custom properties (`style="--v-w:40%"` with class `v-w`). Numbers are formatted Indonesian style: `number_format($x, 0, ',', '.')`.
 - **Carry-over convention.** DOs carried over from the prior month are identified only by the string `Carry-over` in `delivery_orders.notes`. They are unpaid debts, not new stock, so exclude them from stock-in (`notes IS NULL OR notes NOT LIKE '%Carry-over%'`; see `Period::totalDoQty()`). Which DOs can still be paid, and in what order, comes from `DeliveryOrder::payableFor()`: it drops older DOs of an outlet that has a later carry-over.
 - **Money and transfers.** Money is integer rupiah. The flow is courier sales → penampung (courier deposit) → main account (account transfer) → DO payment. A transfer is allocated to DOs through the `account_transfer_do` pivot, which drives their `payment_status`/`paid_amount`; any `surplus` counts as savings in the main account.
-- **Outlet contracts.** `outlets.contract_type` is `flat_monthly`, `per_do` or `none`. `OutletContractPayment` tracks the monthly amount owed per outlet. `ContractDistribution` is a per-customer settlement synced from daily distributions (`syncFromDistributions`, `recalcSaldo`), with different saldo formulas per contract type.
-- The delivery-prediction feature was removed; the `DistributionPrediction` model and its table remain (old data kept, unused).
-- `Controller copy.php` is a stray duplicate, and `graphify-out/` is generated tooling output.
+- **Outlet contracts.** `outlets.contract_type` is `flat_monthly`, `per_do` or `none`. `OutletContractPayment` tracks the monthly amount owed per outlet. No screen edits it; only the Excel export reads it.
+- The delivery-prediction feature was removed; only its `distribution_predictions` table remains (old data kept, unused).
