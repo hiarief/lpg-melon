@@ -34,25 +34,27 @@ class PeriodController extends Controller
                 - $latest->totalDistQty();
         }
 
-        // Ambil DO dari periode sebelumnya yang belum lunas (sudah tercatat di sistem)
-        $prevUnpaidDOs = collect();
-        if ($latest) {
-            $prevUnpaidDOs = DeliveryOrder::with('outlet')
-                ->where('period_id', $latest->id)
-                ->whereIn('payment_status', ['unpaid', 'partial'])
-                ->orderBy('do_date')
-                ->get();
-        }
+        // DO yang masih belum lunas, sama dengan yang bisa dibayar di Transfer
+        $prevUnpaidDOs = $latest ? DeliveryOrder::payableFor($latest) : collect();
 
         $prevUnpaidQty = $prevUnpaidDOs->sum('qty');
 
         // Default carryover rows untuk Alpine (kosong jika sudah ada di sistem)
-        $carryoverRows = [['outlet_id' => '', 'qty' => 0, 'price_per_unit' => 16000]];
+        $carryoverRows = [['outlet_id' => '', 'qty' => '', 'price_per_unit' => 16000]];
 
         // Saat create, belum ada existing carry-over (periode belum ada)
         $existingCarryoverDOs = collect();
 
+        // Saldo awal = saldo akhir periode sebelumnya
+        $saldoAwal = [
+            'opening_cash'          => $latest?->cashBalance() ?? 0,
+            'opening_penampung'     => $latest?->penampungBalance() ?? 0,
+            'opening_external_debt' => $latest?->externalDebtBalance() ?? 0,
+            'opening_surplus'       => (int) ($latest?->totalSavingsBalance() ?? 0),
+        ];
+
         return view('periods.create', compact(
+            'saldoAwal',
             'suggested', 'latest', 'outlets',
             'prevStockSisa', 'prevUnpaidDOs', 'prevUnpaidQty',
             'carryoverRows', 'existingCarryoverDOs'
@@ -61,12 +63,14 @@ class PeriodController extends Controller
 
     public function store(Request $request)
     {
+        $this->buangBarisKosong($request);
+
         $request->validate([
             'year'                  => 'required|integer|min:2020|max:2100',
             'month'                 => 'required|integer|min:1|max:12',
             'opening_stock'         => 'required|integer|min:0',
-            'opening_cash'          => 'required|integer|min:0',
-            'opening_penampung'     => 'required|integer|min:0',
+            'opening_cash'          => 'required|integer',
+            'opening_penampung'     => 'required|integer',
             'opening_external_debt' => 'required|integer|min:0',
             'opening_surplus'       => 'nullable|integer|min:0',
             'carryover'             => 'nullable|array',
@@ -144,8 +148,8 @@ class PeriodController extends Controller
             ->get();
 
         // DO dari periode sebelumnya yang belum lunas (info saja)
-        $prevPeriod = Period::where('id', '<', $period->id)
-            ->orderByDesc('id')->first();
+        $prevPeriod = Period::whereRaw('year * 12 + month < ?', [$period->year * 12 + $period->month])
+            ->orderByDesc('year')->orderByDesc('month')->first();
 
         $prevUnpaidDOs = collect();
         if ($prevPeriod) {
@@ -160,7 +164,7 @@ class PeriodController extends Controller
         $prevStockSisa  = 0; // tidak relevan saat edit
         $latest         = $prevPeriod;
         $suggested      = null; // tidak dipakai di edit
-        $carryoverRows  = [['outlet_id' => '', 'qty' => 0, 'price_per_unit' => 16000]];
+        $carryoverRows  = [['outlet_id' => '', 'qty' => '', 'price_per_unit' => 16000]];
 
         return view('periods.edit', compact(
             'period', 'outlets',
@@ -176,10 +180,12 @@ class PeriodController extends Controller
                 ->with('error', 'Periode sudah ditutup, tidak bisa diedit.');
         }
 
+        $this->buangBarisKosong($request);
+
         $request->validate([
             'opening_stock'         => 'required|integer|min:0',
-            'opening_cash'          => 'required|integer|min:0',
-            'opening_penampung'     => 'required|integer|min:0',
+            'opening_cash'          => 'required|integer',
+            'opening_penampung'     => 'required|integer',
             'opening_external_debt' => 'required|integer|min:0',
             'opening_surplus'       => 'nullable|integer|min:0',
             'carryover'             => 'nullable|array',
@@ -227,18 +233,19 @@ class PeriodController extends Controller
                 . ($carryovers->isNotEmpty() ? ' '.($carryovers->sum('qty')).' tabung carry-over ditambahkan.' : ''));
     }
 
+    /** Baris carry-over yang pangkalannya tidak dipilih tidak ikut divalidasi. */
+    private function buangBarisKosong(Request $request): void
+    {
+        $request->merge([
+            'carryover' => array_values(array_filter(
+                (array) $request->input('carryover', []),
+                fn ($r) => ! empty($r['outlet_id'])
+            )),
+        ]);
+    }
+
     public function show(Period $period)
     {
-        $period->load([
-            'deliveryOrders.outlet',
-            'distributions.customer',
-            'distributions.courier',
-            'dailyExpenses',
-            'courierDeposits.courier',
-            'accountTransfers.deliveryOrders',
-            'outletContractPayments.outlet',
-        ]);
-
         $stockIn    = $period->totalDoQty();
         $stockOut   = $period->totalDistQty();
         $stockSisa  = $period->opening_stock + $stockIn - $stockOut;
@@ -247,12 +254,9 @@ class PeriodController extends Controller
         $totalModal  = $stockOut * 16000;
         $grossMargin = $totalSales - $totalModal;
 
-        $totalIncome    = $totalSales;
-        $totalExpense   = $period->dailyExpenses()->sum('amount');
-        $netCashflow    = $totalIncome - $totalExpense;
-
         $totalDeposited   = $period->totalCourierDeposits();
         $totalTransferred = $period->totalTransfers();
+        $totalWithdrawn   = $period->penampungWithdrawals()->sum('amount');
         $penampungBalance = $period->penampungBalance();
 
         // Semua DO belum lunas (termasuk carry-over)
@@ -260,19 +264,12 @@ class PeriodController extends Controller
         $doPartial = $period->deliveryOrders()->where('payment_status', 'partial')->count();
         $doPaid    = $period->deliveryOrders()->where('payment_status', 'paid')->count();
 
-        // DO carry-over (bertanda notes carry-over)
-        $carryoverDOs = $period->deliveryOrders()
-            ->where('notes', 'like', '%Carry-over%')
-            ->whereIn('payment_status', ['unpaid', 'partial'])
-            ->get();
-
         return view('periods.show', compact(
             'period',
             'stockIn', 'stockOut', 'stockSisa',
             'totalSales', 'totalModal', 'grossMargin',
-            'totalIncome', 'totalExpense', 'netCashflow',
-            'totalDeposited', 'totalTransferred', 'penampungBalance',
-            'doUnpaid', 'doPartial', 'doPaid', 'carryoverDOs'
+            'totalDeposited', 'totalTransferred', 'totalWithdrawn', 'penampungBalance',
+            'doUnpaid', 'doPartial', 'doPaid'
         ));
     }
 

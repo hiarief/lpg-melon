@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Period extends Model
 {
-    protected $fillable = ['year', 'month', 'label', 'status', 'opening_stock', 'opening_cash', 'opening_penampung', 'opening_external_debt', 'opening_do_unpaid_qty'];
+    protected $fillable = ['year', 'month', 'label', 'status', 'opening_stock', 'opening_cash', 'opening_penampung', 'opening_external_debt', 'opening_surplus', 'opening_do_unpaid_qty'];
 
     protected $casts = ['status' => 'string'];
 
@@ -111,6 +111,22 @@ class Period extends Model
     {
         return (int) ($this->opening_penampung + $this->totalCourierDeposits() - $this->totalTransfers()
             - $this->penampungWithdrawals()->sum('amount'));
+    }
+
+    /** Saldo kas fisik akhir bulan, rumus sama dengan halaman Cashflow. */
+    public function cashBalance(): int
+    {
+        return (int) ($this->opening_cash + $this->distributions()->sum('paid_amount')
+            - $this->dailyExpenses()->sum('amount')
+            - $this->courierDeposits()->sum('amount') - $this->courierDeposits()->sum('admin_fee'));
+    }
+
+    /** Sisa piutang external akhir bulan. */
+    public function externalDebtBalance(): int
+    {
+        return (int) ($this->opening_external_debt
+            + $this->externalDebts()->where('type', 'in')->sum('amount')
+            - $this->externalDebts()->where('type', 'out')->sum('amount'));
     }
 
     /** Total transfer penampung ke rek utama */

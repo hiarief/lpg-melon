@@ -9,7 +9,7 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
 @endphp
 
 <form method="POST" action="{{ $action }}" x-data="{
-    hasCarryover: {{ $existingCarryoverDOs->count() > 0 || (!$isEdit && ($prevUnpaidDOs->count() > 0 || $prevUnpaidQty > 0)) ? 'true' : 'false' }},
+    hasCarryover: false,
     rows: {{ json_encode($carryoverRows) }},
     addRow() { this.rows.push({ outlet_id: '', qty: 0, price_per_unit: 16000 }) },
     removeRow(i) { if (this.rows.length > 1) this.rows.splice(i, 1) },
@@ -50,6 +50,11 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
     {{-- Saldo Awal --}}
     <div class="s-card">
         <div class="s-card-header">💰 Saldo Awal</div>
+        @if(!$isEdit && $latest)
+        <div style="padding:10px 14px 0;font-size:11px;color:var(--text3)">
+            Terisi otomatis dari saldo akhir {{ $latest->label }}. Bisa diubah kalau uang aslinya berbeda.
+        </div>
+        @endif
         <div style="padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
             <div>
                 <label class="field-label">Stok Tabung Sisa (tabung)</label>
@@ -60,19 +65,19 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
             </div>
             <div>
                 <label class="field-label">Saldo Kas Fisik Awal (Rp)</label>
-                <input type="number" name="opening_cash" value="{{ old('opening_cash', $isEdit ? $period->opening_cash : 0) }}" min="0" class="field-input" required>
+                <input type="number" name="opening_cash" value="{{ old('opening_cash', $isEdit ? $period->opening_cash : $saldoAwal['opening_cash']) }}" class="field-input" required>
             </div>
             <div>
                 <label class="field-label">Saldo Rek. Penampung Awal (Rp)</label>
-                <input type="number" name="opening_penampung" value="{{ old('opening_penampung', $isEdit ? $period->opening_penampung : 0) }}" min="0" class="field-input" required>
+                <input type="number" name="opening_penampung" value="{{ old('opening_penampung', $isEdit ? $period->opening_penampung : $saldoAwal['opening_penampung']) }}" class="field-input" required>
             </div>
             <div>
                 <label class="field-label">Piutang External Dibawa (Rp)</label>
-                <input type="number" name="opening_external_debt" value="{{ old('opening_external_debt', $isEdit ? $period->opening_external_debt : 0) }}" min="0" class="field-input" required>
+                <input type="number" name="opening_external_debt" value="{{ old('opening_external_debt', $isEdit ? $period->opening_external_debt : $saldoAwal['opening_external_debt']) }}" min="0" class="field-input" required>
             </div>
             <div style="grid-column:1/-1">
                 <label class="field-label">Tabungan / Surplus Dibawa (Rp)</label>
-                <input type="number" name="opening_surplus" value="{{ old('opening_surplus', $isEdit ? ($period->opening_surplus ?? 0) : 0) }}" min="0" class="field-input">
+                <input type="number" name="opening_surplus" value="{{ old('opening_surplus', $isEdit ? ($period->opening_surplus ?? 0) : $saldoAwal['opening_surplus']) }}" min="0" class="field-input">
                 <span style="font-size:10px;color:var(--text3);display:block;margin-top:3px">Surplus transfer bulan lalu yang tersimpan di rek utama</span>
             </div>
         </div>
@@ -84,7 +89,7 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
             <span>⚠️ DO Belum Lunas dari Bulan Lalu</span>
             <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:500;color:var(--text2);cursor:pointer">
                 <input type="checkbox" x-model="hasCarryover" style="accent-color:var(--melon)">
-                Ada piutang bawaan
+                Tambah DO lama manual
             </label>
         </div>
         <div style="padding:12px 14px">
@@ -110,7 +115,7 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
             {{-- Prev unpaid DO (create mode) --}}
             @if(!$isEdit && $prevUnpaidDOs->count() > 0)
             <div style="background:#fef2f2;border:0.5px solid #fca5a5;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:11px">
-                <div style="font-weight:600;color:#991b1b;margin-bottom:6px">📋 DO belum lunas dari {{ $latest->label }}:</div>
+                <div style="font-weight:600;color:#991b1b;margin-bottom:6px">📋 DO yang masih belum lunas:</div>
                 @foreach($prevUnpaidDOs as $udo)
                 <div style="display:flex;justify-content:space-between;padding:3px 0;color:var(--text2)">
                     <span>{{ $udo->outlet->name }} — {{ $udo->do_date->format('d/m/Y') }} ({{ $udo->qty }} tab)</span>
@@ -125,6 +130,7 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
 
             {{-- Carry-over rows input --}}
             <div x-show="hasCarryover" x-cloak x-transition>
+            <fieldset :disabled="!hasCarryover" style="border:0;padding:0;margin:0;min-width:0">
                 <div style="font-size:11px;color:var(--text3);margin-bottom:8px">
                     Isi hanya jika ada DO lama yang <strong>belum pernah diinput</strong> ke sistem sama sekali.
                     @if($isEdit) Baris baru di sini akan ditambahkan ke carry-over yang ada. @endif
@@ -176,6 +182,7 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
                         </table>
                     </div>
                 </div>
+            </fieldset>
             </div>
 
         </div>

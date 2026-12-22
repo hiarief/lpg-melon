@@ -53,6 +53,7 @@
         <div style="background:#faf5ff;border-radius:8px;padding:10px 12px">
             <div style="font-size:10px;color:var(--text3)">Piutang External Awal</div>
             <div style="font-size:14px;font-weight:600;color:#6b21a8">Rp {{ number_format($period->opening_external_debt) }}</div>
+            <a href="{{ route('external-debt.index', ['period_id' => $period->id]) }}" style="font-size:10px;color:#6b21a8">Lihat piutang →</a>
         </div>
         <div style="background:#fef2f2;border-radius:8px;padding:10px 12px;grid-column:1/-1">
             <div style="font-size:10px;color:var(--text3)">DO Belum Lunas (bawaan)</div>
@@ -85,35 +86,7 @@
         <div style="font-size:10px;color:var(--text3)">Total Penjualan</div>
         <div style="font-size:16px;font-weight:600;color:#6d28d9">Rp {{ number_format($totalSales) }}</div>
         <div style="font-size:10px;color:var(--text3)">Modal: Rp {{ number_format($totalModal) }}</div>
-    </div>
-</div>
-
-{{-- Cashflow --}}
-<div class="s-card">
-    <div class="s-card-header" style="display:flex;justify-content:space-between">
-        <span>💸 Cashflow Ringkas</span>
-        <a href="{{ route('cashflow.index', ['period_id' => $period->id]) }}" class="section-link">Detail →</a>
-    </div>
-    <div style="padding:12px 14px">
-        <table class="mob-table">
-            <tr>
-                <td>Total Penjualan Bruto</td>
-                <td class="r bold" style="color:var(--melon-dark)">Rp {{ number_format($totalSales) }}</td>
-            </tr>
-            <tr>
-                <td>Total Pengeluaran</td>
-                <td class="r bold" style="color:#dc2626">− Rp {{ number_format($totalExpense) }}</td>
-            </tr>
-            @php $net = $totalSales - $totalExpense; @endphp
-            <tr style="background:var(--melon-50)">
-                <td class="bold">Net Cashflow</td>
-                <td class="r bold" style="color:{{ $net >= 0 ? '#1d4ed8' : '#dc2626' }}">Rp {{ number_format($net) }}</td>
-            </tr>
-            <tr>
-                <td>Gross Margin</td>
-                <td class="r bold" style="color:#6d28d9">Rp {{ number_format($grossMargin) }}</td>
-            </tr>
-        </table>
+        <div style="font-size:10px;color:var(--text3)">Margin kotor: Rp {{ number_format($grossMargin) }}</div>
     </div>
 </div>
 
@@ -137,6 +110,12 @@
                 <td>Total Transfer ke Rek Utama</td>
                 <td class="r bold" style="color:#dc2626">− Rp {{ number_format($totalTransferred) }}</td>
             </tr>
+            @if($totalWithdrawn > 0)
+            <tr>
+                <td>Pemakaian Penampung (di luar DO)</td>
+                <td class="r bold" style="color:#dc2626">− Rp {{ number_format($totalWithdrawn) }}</td>
+            </tr>
+            @endif
             <tr style="background:var(--melon-50)">
                 <td class="bold">Saldo Penampung Sekarang</td>
                 <td class="r bold" style="color:{{ $penampungBalance >= 0 ? '#c2410c' : '#dc2626' }}">Rp {{ number_format($penampungBalance) }}</td>
@@ -176,33 +155,6 @@
             ✅ Semua DO periode ini sudah lunas.
         </div>
         @endif
-    </div>
-</div>
-
-{{-- Aksi Cepat --}}
-<div class="s-card">
-    <div class="s-card-header">⚡ Aksi Cepat</div>
-    <div style="padding:12px 14px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-        <a href="{{ route('do.create', ['period_id' => $period->id]) }}" class="drawer-item">
-            <span class="drawer-item-icon">📦</span>
-            <span class="drawer-item-label">Input DO</span>
-        </a>
-        <a href="{{ route('distributions.index', ['period_id' => $period->id]) }}" class="drawer-item">
-            <span class="drawer-item-icon">🚚</span>
-            <span class="drawer-item-label">Distribusi</span>
-        </a>
-        <a href="{{ route('cashflow.index', ['period_id' => $period->id]) }}" class="drawer-item">
-            <span class="drawer-item-icon">💸</span>
-            <span class="drawer-item-label">Pengeluaran</span>
-        </a>
-        <a href="{{ route('transfer.index', ['period_id' => $period->id]) }}" class="drawer-item">
-            <span class="drawer-item-icon">🏦</span>
-            <span class="drawer-item-label">Transfer</span>
-        </a>
-        <a href="{{ route('external-debt.index', ['period_id' => $period->id]) }}" class="drawer-item">
-            <span class="drawer-item-icon">💼</span>
-            <span class="drawer-item-label">Piutang</span>
-        </a>
     </div>
 </div>
 

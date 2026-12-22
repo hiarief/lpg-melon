@@ -467,7 +467,7 @@ class ExportController extends Controller
         $r = 3;
 
         // Saldo Awal
-        if ($period->opening_cash > 0) {
+        if ($period->opening_cash != 0) {
             $ws->setCellValue("A$r", 0);
             $ws->setCellValue("B$r", 'Saldo Awal (Cutoff Lalu)');
             $ws->setCellValue("C$r", '01/' . sprintf('%02d', $period->month) . '/' . $period->year);

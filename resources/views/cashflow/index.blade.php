@@ -168,7 +168,7 @@
                 <div style="font-size:16px;font-weight:600;color:#0369a1;margin-top:2px">Rp {{ number_format($totalMargin) }}</div>
                 <div style="font-size:10px;color:var(--text3)">avg Rp {{ number_format($totalMargin > 0 ? round($totalMargin / $summary['cfActiveDays']) : 0) }}/hari</div>
             </div>
-            @if($openingCash > 0)
+            @if($openingCash != 0)
             <div class="card" style="padding:10px 12px">
                 <div style="font-size:10px;color:var(--text3)">Saldo awal KAS</div>
                 <div style="font-size:16px;font-weight:600;color:#b45309;margin-top:2px">Rp {{ number_format($openingCash) }}</div>
@@ -268,7 +268,7 @@
             </thead>
             <tbody>
                 {{-- Saldo awal --}}
-                @if($openingCash > 0)
+                @if($openingCash != 0)
                 <tr style="background:#f0fdf4">
                     <td class="bold" style="position:sticky;left:0;background:#f0fdf4;z-index:1;color:var(--melon-dark)">
                         Saldo Awal KAS
@@ -345,7 +345,7 @@
                         <div style="font-size:9px;font-weight:400;color:#a78bfa">penampung → rek utama</div>
                     </td>
                     @for($day = 1; $day <= $daysInMonth; $day++)
-                    @php $tf = ($transfersByDay[$day]['total'] ?? 0) + ($transfersByDay[$day]['surplus'] ?? 0); @endphp
+                    @php $tf = $transfersByDay[$day]['total'] ?? 0; @endphp
                     <td style="text-align:center;padding:6px 2px;{{ $tf > 0 ? 'color:#6d28d9;font-weight:600' : 'color:#d1d5db' }}">{{ $tf > 0 ? number_format($tf/1000).'k' : '—' }}</td>
                     @endfor
                     <td class="r bold" style="color:{{ $totalTransferred > 0 ? '#6d28d9' : 'var(--text3)' }}">{{ $totalTransferred > 0 ? 'Rp '.number_format($totalTransferred) : '—' }}</td>
@@ -378,7 +378,7 @@
                         $bal    = $dailyBalance[$day];
                         $hasAny = ($salesByDay[$day] ?? 0) > 0 || ($dayTotals[$day] ?? 0) > 0
                             || ($depositsByDay[$day]['total'] ?? 0) > 0
-                            || ($day === 1 && $openingCash > 0);
+                            || ($day === 1 && $openingCash != 0);
                     @endphp
                     <td style="text-align:center;padding:6px 2px;font-size:10px;{{ !$hasAny ? 'color:#d1d5db' : ($bal > 0 ? 'color:#92400e;font-weight:600' : ($bal < 0 ? 'color:#dc2626;font-weight:700' : 'color:var(--text3)')) }}"
                         title="{{ $hasAny ? 'KAS tgl '.$day.': Rp '.number_format($bal) : '' }}">
@@ -401,7 +401,7 @@
                         $hasBank = ($depositsByDay[$day]['total'] ?? 0) > 0
                             || ($transfersByDay[$day]['total'] ?? 0) > 0
                             || ($withdrawalsByDay[$day] ?? 0) > 0
-                            || ($day === 1 && $openingPenampung > 0);
+                            || ($day === 1 && $openingPenampung != 0);
                     @endphp
                     <td style="text-align:center;padding:6px 2px;font-size:10px;{{ !$hasBank ? 'color:#d1d5db' : ($bbal > 0 ? 'color:#1e40af;font-weight:600' : ($bbal < 0 ? 'color:#dc2626;font-weight:700' : 'color:var(--text3)')) }}"
                         title="{{ $hasBank ? 'BANK tgl '.$day.': Rp '.number_format($bbal) : '' }}">
