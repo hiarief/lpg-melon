@@ -55,6 +55,10 @@
             <div class="u-fs-10px u-c-text3">DO Belum Lunas (bawaan)</div>
             <div class="u-fs-20px u-fw-600 u-c-danger">{{ number_format($period->opening_do_unpaid_qty, 0, ',', '.') }} <span class="u-fs-12px u-fw-400">tabung</span></div>
         </div>
+        <div class="u-bg-subtle u-r-sm u-p-10px_12px u-gc-1_-1">
+            <div class="u-fs-10px u-c-text3">Harga Modal per Tabung</div>
+            <div class="u-fs-14px u-fw-600 u-c-orange">Rp {{ number_format($period->cost_price, 0, ',', '.') }}</div>
+        </div>
     </div>
 </div>
 

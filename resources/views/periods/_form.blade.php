@@ -11,7 +11,7 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
 <form method="POST" action="{{ $action }}" x-data="{
     hasCarryover: false,
     rows: {{ json_encode($carryoverRows) }},
-    addRow() { this.rows.push({ outlet_id: '', qty: 0, price_per_unit: 16000 }) },
+    addRow() { this.rows.push({ outlet_id: '', qty: 0, price_per_unit: {{ $carryoverRows[0]['price_per_unit'] }} }) },
     removeRow(i) { if (this.rows.length > 1) this.rows.splice(i, 1) },
     totalCarryover() { return this.rows.reduce((s, r) => s + (parseInt(r.qty) || 0), 0) }
 }">
@@ -75,6 +75,11 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
                 <label class="field-label">Tabungan / Surplus Dibawa (Rp)</label>
                 <input type="number" name="opening_surplus" value="{{ old('opening_surplus', $isEdit ? ($period->opening_surplus ?? 0) : $saldoAwal['opening_surplus']) }}" min="0" class="field-input">
                 <span class="u-fs-10px u-c-text3 u-d-block u-mt-3px">Surplus transfer bulan lalu yang tersimpan di rek utama</span>
+            </div>
+            <div class="u-gc-1_-1">
+                <label class="field-label">Harga Modal per Tabung (Rp)</label>
+                <input type="number" name="cost_price" value="{{ old('cost_price', $isEdit ? $period->cost_price : $costPrice) }}" min="1000" max="100000" class="field-input" required>
+                <span class="u-fs-10px u-c-text3 u-d-block u-mt-3px">Dipakai menghitung laba periode ini saja, bulan lain tidak berubah</span>
             </div>
         </div>
     </div>

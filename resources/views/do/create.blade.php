@@ -62,7 +62,7 @@
             <div>
                 <label class="field-label-dox">Harga/Tabung (Rp) *</label>
                 <input type="number" name="price_per_unit"
-                    value="{{ isset($do) ? $do->price_per_unit : old('price_per_unit', 16000) }}"
+                    value="{{ isset($do) ? $do->price_per_unit : old('price_per_unit', $period->cost_price) }}"
                     min="1000" step="1000" class="field-input-dox text-right" required>
             </div>
 

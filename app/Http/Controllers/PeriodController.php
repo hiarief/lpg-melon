@@ -40,7 +40,8 @@ class PeriodController extends Controller
         $prevUnpaidQty = $prevUnpaidDOs->sum('qty');
 
         // Default carryover rows untuk Alpine (kosong jika sudah ada di sistem)
-        $carryoverRows = [['outlet_id' => '', 'qty' => '', 'price_per_unit' => 16000]];
+        $costPrice = $latest?->cost_price ?? Period::DEFAULT_COST_PRICE;
+        $carryoverRows = [['outlet_id' => '', 'qty' => '', 'price_per_unit' => $costPrice]];
 
         // Saat create, belum ada existing carry-over (periode belum ada)
         $existingCarryoverDOs = collect();
@@ -53,7 +54,7 @@ class PeriodController extends Controller
         ];
 
         return view('periods.create', compact(
-            'saldoAwal',
+            'saldoAwal', 'costPrice',
             'suggested', 'latest', 'outlets',
             'prevStockSisa', 'prevUnpaidDOs', 'prevUnpaidQty',
             'carryoverRows', 'existingCarryoverDOs'
@@ -67,6 +68,7 @@ class PeriodController extends Controller
         $request->validate([
             'year'                  => 'required|integer|min:2020|max:2100',
             'month'                 => 'required|integer|min:1|max:12',
+            'cost_price'            => 'required|integer|min:1000|max:100000',
             'opening_stock'         => 'required|integer|min:0',
             'opening_cash'          => 'required|integer',
             'opening_penampung'     => 'required|integer',
@@ -91,6 +93,7 @@ class PeriodController extends Controller
             'month'                 => $request->month,
             'label'                 => $monthNames[$request->month] . ' ' . $request->year,
             'status'                => 'open',
+            'cost_price'            => $request->cost_price,
             'opening_stock'         => $request->opening_stock,
             'opening_cash'          => $request->opening_cash,
             'opening_penampung'     => $request->opening_penampung,
@@ -161,7 +164,7 @@ class PeriodController extends Controller
         $prevStockSisa  = 0; // tidak relevan saat edit
         $latest         = $prevPeriod;
         $suggested      = null; // tidak dipakai di edit
-        $carryoverRows  = [['outlet_id' => '', 'qty' => '', 'price_per_unit' => 16000]];
+        $carryoverRows  = [['outlet_id' => '', 'qty' => '', 'price_per_unit' => $prevPeriod?->cost_price ?? $period->cost_price]];
 
         return view('periods.edit', compact(
             'period', 'outlets',
@@ -180,6 +183,7 @@ class PeriodController extends Controller
         $this->buangBarisKosong($request);
 
         $request->validate([
+            'cost_price'            => 'required|integer|min:1000|max:100000',
             'opening_stock'         => 'required|integer|min:0',
             'opening_cash'          => 'required|integer',
             'opening_penampung'     => 'required|integer',
@@ -192,7 +196,7 @@ class PeriodController extends Controller
 
         // Update saldo awal
         $period->update($request->only(
-            'opening_stock', 'opening_cash',
+            'cost_price', 'opening_stock', 'opening_cash',
             'opening_penampung'
         ) + ['opening_surplus' => $request->opening_surplus ?? 0]);
 
@@ -247,7 +251,7 @@ class PeriodController extends Controller
         $stockSisa  = $period->opening_stock + $stockIn - $stockOut;
 
         $totalSales  = $period->totalSales();
-        $totalModal  = $stockOut * 16000;
+        $totalModal  = $stockOut * $period->cost_price;
         $grossMargin = $totalSales - $totalModal;
 
         $totalDeposited   = $period->totalCourierDeposits();

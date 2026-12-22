@@ -227,7 +227,7 @@
             <div class="kpi-card border-mint">
                 <span class="kpi-label">Total Margin</span>
                 <span class="kpi-value text-green">Rp {{ number_format($s['allMargin'], 0, ',', '.') }}</span>
-                <span class="kpi-sub">tagihan − HPP Rp16.000/tab</span>
+                <span class="kpi-sub">tagihan − HPP Rp{{ number_format($period->cost_price, 0, ',', '.') }}/tab</span>
             </div>
         </div>
 
@@ -478,11 +478,11 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
                     <td class="r u-c-info u-fw-700 u-fs-11px"></td>
                 </tr>
 
-                {{-- Margin (Rp) per hari — setelah HPP Rp16.000/tabung --}}
+                {{-- Margin (Rp) per hari — setelah harga modal periode --}}
                 <tr class="bg-mint-50">
                     <td class="sticky-col-body-lg min-w-110 bg-mint-50">
                         <span class="grid-hdr u-c-ok-ink">Margin (Rp)</span>
-                        <div class="grid-sub">penjualan − HPP 16rb/tab</div>
+                        <div class="grid-sub">penjualan − HPP Rp{{ number_format($period->cost_price, 0, ',', '.') }}/tab</div>
                     </td>
                     @for($day = 1; $day <= $daysInMonth; $day++)
                         @php
@@ -562,7 +562,7 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
                 @forelse($distributions as $dist)
                 @php
                     $distNilai   = $dist->qty * $dist->price_per_unit;
-                    $distMargin   = $distNilai - ($dist->qty * 16000);
+                    $distMargin   = $distNilai - ($dist->qty * $period->cost_price);
                     $distSelisih = $distNilai - $dist->paid_amount;
 
                     $totalQty     += $dist->qty;

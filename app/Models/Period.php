@@ -16,9 +16,14 @@ use Illuminate\Support\Carbon;
 
 class Period extends Model
 {
-    protected $fillable = ['year', 'month', 'label', 'status', 'opening_stock', 'opening_cash', 'opening_penampung', 'opening_surplus', 'opening_do_unpaid_qty'];
+    protected $fillable = ['year', 'month', 'label', 'status', 'cost_price', 'opening_stock', 'opening_cash', 'opening_penampung', 'opening_surplus', 'opening_do_unpaid_qty'];
 
-    protected $casts = ['status' => 'string'];
+    /** Harga modal per tabung jika belum ada periode sebelumnya */
+    public const DEFAULT_COST_PRICE = 16_000;
+
+    protected $attributes = ['cost_price' => self::DEFAULT_COST_PRICE];
+
+    protected $casts = ['status' => 'string', 'cost_price' => 'integer'];
 
     public function deliveryOrders(): HasMany
     {

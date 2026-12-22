@@ -91,7 +91,7 @@
         </table>
     </div>
     <div class="rk-note">
-        Untung / Rugi = Penjualan − Modal (Rp {{ number_format($hpp, 0, ',', '.') }} per tabung) − Biaya usaha lain − Kontrak pangkalan − Tabung bocor.
+        Untung / Rugi = Penjualan − Modal ({{ $hpp ? 'Rp '.number_format($hpp, 0, ',', '.').' per tabung' : 'harga modal tiap periode' }}) − Biaya usaha lain − Kontrak pangkalan − Tabung bocor.
         Sisa = Untung − uang yang masuk tabungan (menu Tabungan){{ $adaPribadi ? ' − diambil pribadi' : '' }}{{ $adaPemakaian ? ' − dipakai dari penampung' : '' }}.
         Penjualan sudah termasuk yang belum dibayar pelanggan.
         Tabung dipakai rumah dianggap lunas dan masuk "diambil pribadi". Piutang Sukmedi s/d Agustus 2026 dipotong dari kontraknya, jadi masuk biaya kontrak pangkalan.

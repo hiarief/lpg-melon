@@ -92,7 +92,7 @@ Buka browser: http://localhost:8000
 
 ### B. Harian — Input DO
 1. Klik **📦 DO Agen** → **+ Input DO**
-2. Pilih pangkalan, isi tanggal + qty + harga (default 16000)
+2. Pilih pangkalan, isi tanggal + qty + harga (terisi dari harga modal periode)
 3. DO otomatis masuk rekap grid
 
 ### C. Harian — Input Distribusi

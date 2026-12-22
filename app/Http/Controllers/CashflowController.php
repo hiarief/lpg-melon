@@ -13,7 +13,6 @@ use Illuminate\Support\Collection;
 
 class CashflowController extends Controller
 {
-    const HPP_PER_TABUNG = 16_000;
     const GAJI_PER_TABUNG = 500;
     const PIUTANG_CAIR_RATE = 0.30;   // 30% piutang diasumsikan cair
 
@@ -54,7 +53,7 @@ class CashflowController extends Controller
                 SUM(qty * price_per_unit) as gross,
                 SUM(qty) as total_qty,
                 SUM((qty * price_per_unit) - (qty * ?)) as margin
-            ', [self::HPP_PER_TABUNG])
+            ', [$period->cost_price])
             ->groupBy('day')
             ->get()
             ->keyBy('day')

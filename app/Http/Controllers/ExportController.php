@@ -225,7 +225,7 @@ class ExportController extends Controller
 
         $salesRows = Distribution::where('period_id', $period->id)->get(['qty','price_per_unit']);
         $totalSales  = $salesRows->sum(fn($d) => $d->qty * $d->price_per_unit);
-        $totalModal  = $totalDist * 16000;
+        $totalModal  = $totalDist * $period->cost_price;
         $grossMargin = $totalSales - $totalModal;
         $totalExpense = DailyExpense::where('period_id', $period->id)->sum('amount');
         $totalTransferred = AccountTransfer::where('period_id', $period->id)->sum('amount');
@@ -238,7 +238,7 @@ class ExportController extends Controller
         $finRows = [
             ['Pemakaian Rek Penampung',        '(' . $this->rp($pemakaian) . ')', 'red'],
             ['Total Penjualan Bruto',          $this->rp($totalSales),     'green'],
-            ['Modal Tabung (×Rp16.000)',        '(' . $this->rp($totalModal) . ')', 'red'],
+            ['Modal Tabung (×' . $this->rp($period->cost_price) . ')', '(' . $this->rp($totalModal) . ')', 'red'],
             ['Gross Margin',                    $this->rp($grossMargin),    'green'],
             ['Total Pengeluaran Operasional',   '(' . $this->rp($totalExpense) . ')', 'red'],
             ['Saldo Kas Akhir',                 $this->rp($period->cashBalance()), 'blue'],

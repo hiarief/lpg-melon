@@ -16,9 +16,6 @@ use Illuminate\Support\Collection;
 
 class DistributionController extends Controller
 {
-    const BASE_PRICE     = 16000;
-    const HPP_PER_TABUNG = 16_000;
-
     // ══════════════════════════════════════════════════════════════
     // 📄 HALAMAN UTAMA
     // ══════════════════════════════════════════════════════════════
@@ -40,12 +37,12 @@ class DistributionController extends Controller
         $totalDoQty  = $this->getTotalDoQty($period);
 
         $grid           = $this->buildGrid($distributions);
-        $customerTotals = $this->buildCustomerTotals($customers, $distributions);
+        $customerTotals = $this->buildCustomerTotals($customers, $distributions, $period->cost_price);
 
         $chartData      = $this->buildDailyChartData($grid, $daysInMonth);
         $summaryData    = $this->buildSummaryData($customerTotals, $chartData, $daysInMonth);
 
-        $dailyFull = $this->buildFullDailyBreakdown($grid, $daysInMonth);
+        $dailyFull = $this->buildFullDailyBreakdown($grid, $daysInMonth, $period->cost_price);
 
         return view('distributions.index', compact(
             'period', 'periods', 'distributions',
@@ -106,7 +103,7 @@ class DistributionController extends Controller
 
             $qty        = (int) $dists->sum('qty');
             $penjualan  = (int) $dists->sum(fn ($d) => $d->totalValue());
-            $modal      = $qty * self::HPP_PER_TABUNG;
+            $modal      = $qty * $period->cost_price;
             $pribadi    = (int) $kategori->only($pribadiKeys)->sum();
             $biayaUsaha = (int) $kategori->sum() - $pribadi;
             $untung     = $penjualan - $modal - $biayaUsaha;
@@ -154,7 +151,8 @@ class DistributionController extends Controller
             'totalRugi'       => (int) abs($rows->where('untung', '<', 0)->sum('untung')),
             'kategoriUsaha'   => $labels->except($pribadiKeys),
             'kategoriPribadi' => $labels->only($pribadiKeys),
-            'hpp'             => self::HPP_PER_TABUNG,
+            // Satu angka jika semua periode sama, null jika berbeda-beda
+            'hpp'             => $periods->pluck('cost_price')->unique()->count() === 1 ? $periods->first()->cost_price : null,
             'biayaSebelumnya' => (int) $expensesByPeriod->get(0, collect())->sum('amount'),
         ]);
     }
@@ -375,7 +373,7 @@ class DistributionController extends Controller
      *
      * @return array<int, array{qty:int, total_value:int, paid:int}>
      */
-    private function buildCustomerTotals(Collection $customers, Collection $distributions): array
+    private function buildCustomerTotals(Collection $customers, Collection $distributions, int $costPrice): array
     {
         $grouped = $distributions->groupBy('customer_id');
         $totals  = [];
@@ -384,7 +382,7 @@ class DistributionController extends Controller
             $rows        = $grouped->get($c->id, collect());
             $qty         = $rows->sum('qty');
             $total_value = $rows->sum(fn ($d) => $d->qty * $d->price_per_unit);
-            $base_cost   = $qty * self::BASE_PRICE;
+            $base_cost   = $qty * $costPrice;
 
             $totals[$c->id] = [
                 'qty'         => $qty,
@@ -437,7 +435,7 @@ class DistributionController extends Controller
      *
      * @return array<int, array{qty:int, val:int, paid:int, avgHarga:int, selisih:int}>
      */
-    private function buildFullDailyBreakdown(array $grid, int $daysInMonth): array
+    private function buildFullDailyBreakdown(array $grid, int $daysInMonth, int $costPrice): array
     {
         $dailyQty  = array_fill(1, $daysInMonth, 0);
         $dailyVal  = array_fill(1, $daysInMonth, 0);
@@ -461,8 +459,8 @@ class DistributionController extends Controller
                 'qty'      => $qty,
                 'val'      => $val,                              // penjualan hari itu (Rp)
                 'paid'     => $paid,
-                'hpp'      => $qty * self::HPP_PER_TABUNG,       // HPP Rp16.000/tabung
-                'margin'   => $val - ($qty * self::HPP_PER_TABUNG), // margin setelah HPP
+                'hpp'      => $qty * $costPrice,            // harga modal periode ini
+                'margin'   => $val - ($qty * $costPrice), // margin setelah HPP
                 'avgHarga' => $qty > 0 ? round($val / $qty) : 0,
                 'selisih'  => $val - $paid,
             ];
