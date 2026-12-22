@@ -5,21 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>@yield('title', 'LPG 3KG') — Rekap Gas</title>
     <script defer src="{{ asset('assets/js/cdn.min.js') }}"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="{{ asset('assets/js/css2.css') }}" rel="stylesheet">
-    @include('layouts.partials.app-styles')
-    @stack('styles')
+    @include('layouts.partials.stylesheet')
 </head>
 <body>
+@include('layouts.partials.app-scripts')
 
 {{-- ══ HEADER ══ --}}
 @php
     $nav = match(true) {
+        request()->routeIs('distributions.compare') => 'more',
+        request()->routeIs('distributions.*') => 'dist',
+        request()->routeIs('do.*') => 'do',
         request()->routeIs('transfer.*') => 'tf',
-        request()->routeIs('distributions.*')                 => 'dist',
-        request()->routeIs('do.*')                                    => 'do',
-        request()->routeIs('cashflow.*', 'transfer.*', 'external-debt.*', 'savings.*')   => 'fin',
-        default                                                                           => 'more',
+        request()->routeIs('cashflow.*', 'external-debt.*') => 'fin',
+        default => 'more',
     };
 @endphp
 
@@ -32,14 +31,12 @@
                 <div class="brand-sub">Rekap &amp; Manajemen</div>
             </div>
         </a>
-        {{-- GANTI bagian header-actions --}}
 <div class="header-actions">
 
     {{-- Avatar Dropdown --}}
     <div class="avatar-dropdown-wrap" x-data="{ open: false }">
         <button type="button" class="avatar-btn" @click="open = !open" @keydown.escape="open = false" title="Akun">
             {{ strtoupper(substr(Auth::user()->name, 0, 2)) }}
-            <span class="avatar-dot" id="toggleDot"></span>
         </button>
 
         <div class="avatar-menu" x-show="open" @click.outside="open = false"
@@ -81,8 +78,6 @@
             </div>
         </div>
     </div>
-
-    {{-- Hapus logout-btn lama, sudah masuk dropdown --}}
 </div>
     </div>
 
@@ -112,9 +107,6 @@
             </a>
             <a href="{{ route('master.index') }}" class="desktop-nav-item {{ request()->routeIs('master.*') ? 'active' : '' }}">
                 <span class="desktop-nav-icon">⚙️</span> Master Data
-            </a>
-            <a href="{{ route('password.form') }}" class="desktop-nav-item {{ request()->routeIs('password.*') ? 'active' : '' }}">
-                <span class="desktop-nav-icon">🔑</span> Ganti Sandi
             </a>
         </div>
     </div>
@@ -233,8 +225,6 @@
         </form>
     </div>
 </div>
-@include('layouts.partials.app-scripts')
-
 @stack('scripts')
 </body>
 </html>

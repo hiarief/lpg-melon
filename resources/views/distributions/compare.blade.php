@@ -2,27 +2,16 @@
 @section('title', 'Analisis Antar Periode')
 
 @section('content')
-<style>
-    .rk-card { background:#fff; border:0.5px solid var(--border); border-radius:10px; margin-bottom:14px; overflow:hidden; }
-    .rk-head { padding:12px 14px; font-weight:600; font-size:13px; border-bottom:0.5px solid var(--border); }
-    .rk-note { padding:8px 14px; font-size:11px; color:var(--text3); }
-    .rk-scroll { overflow-x:auto; }
-    .rk-table { width:100%; border-collapse:collapse; font-size:12px; white-space:nowrap; }
-    .rk-table th, .rk-table td { padding:8px 12px; text-align:right; border-bottom:0.5px solid var(--border); }
-    .rk-table th:first-child, .rk-table td:first-child { text-align:left; position:sticky; left:0; background:#fff; }
-    .rk-table .total td { font-weight:700; background:#f8fafc; }
-    .rk-sum { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:14px; }
-    .rk-box { background:#fff; border:0.5px solid var(--border); border-radius:10px; padding:12px 14px; }
-    .rk-box small { display:block; font-size:11px; color:var(--text3); }
-    .rk-box b { font-size:18px; }
-    .rk-red { color:#dc2626; } .rk-green { color:#059669; }
-</style>
 
 @php
     $rp = fn ($n) => ($n < 0 ? '− ' : '').'Rp '.number_format(abs($n), 0, ',', '.');
     $adaPribadi = $rows->sum('pribadi') > 0; // Rumah/Tabungan di Cashflow + tabung dipakai rumah
     $adaPemakaian = $rows->sum('pemakaian') > 0; // pemakaian penampung di luar DO (menu Transfer)
 @endphp
+
+<div class="page-header-row">
+    <h1 class="page-title">📈 Analisis Periode</h1>
+</div>
 
 <div class="rk-sum">
     <div class="rk-box"><small>Saldo tabungan sekarang</small><b class="rk-green">{{ $rp($saldoTabungan) }}</b></div>
@@ -43,14 +32,14 @@
                         <td>{{ $do->period->label }}</td>
                         <td>{{ $do->outlet->name ?? '-' }}</td>
                         <td>{{ $do->do_date->format('d/m/Y') }}</td>
-                        <td>{{ number_format($do->qty) }}</td>
+                        <td>{{ number_format($do->qty, 0, ',', '.') }}</td>
                         <td class="rk-red">{{ $rp($do->remainingAmount()) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="rk-green">Semua DO sudah lunas.</td></tr>
                 @endforelse
                 @if ($harusBayar->isNotEmpty())
-                    <tr class="total"><td colspan="3">TOTAL</td><td>{{ number_format($harusBayar->sum('qty')) }}</td><td class="rk-red">{{ $rp($totalHarusBayar) }}</td></tr>
+                    <tr class="total"><td colspan="3">TOTAL</td><td>{{ number_format($harusBayar->sum('qty'), 0, ',', '.') }}</td><td class="rk-red">{{ $rp($totalHarusBayar) }}</td></tr>
                 @endif
             </tbody>
         </table>
@@ -71,7 +60,7 @@
                 @forelse ($rows as $r)
                     <tr>
                         <td>{{ $r['label'] }}@if ($r['belumGaji']) <small class="rk-red">(belum final: gaji belum dicatat)</small>@endif</td>
-                        <td>{{ number_format($r['qty']) }}</td>
+                        <td>{{ number_format($r['qty'], 0, ',', '.') }}</td>
                         <td>{{ $rp($r['penjualan']) }}</td>
                         <td>{{ $rp($r['modal']) }}</td>
                         <td>{{ $rp($r['biayaLain']) }}</td>
@@ -91,7 +80,7 @@
                 @if ($rows->isNotEmpty())
                     <tr class="total">
                         <td>TOTAL</td>
-                        <td>{{ number_format($rows->sum('qty')) }}</td>
+                        <td>{{ number_format($rows->sum('qty'), 0, ',', '.') }}</td>
                         @foreach (array_filter(['penjualan', 'modal', 'biayaLain', 'kontrak', 'bocor', 'untung', 'tabungan', $adaPribadi ? 'pribadi' : null, $adaPemakaian ? 'pemakaian' : null, 'sisa', 'piutang']) as $k)
                             <td>{{ $rp($rows->sum($k)) }}</td>
                             @if ($k === 'tabungan')<td>{{ $rp($saldoTabungan) }}</td>@endif

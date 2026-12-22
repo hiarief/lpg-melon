@@ -3,19 +3,19 @@
 @section('content')
 
 {{-- Header --}}
-<div style="margin-top:4px;margin-bottom:14px">
-    <a href="{{ route('periods.index') }}" style="font-size:12px;color:var(--text3)">← Daftar Periode</a>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;flex-wrap:wrap">
+<div class="u-mt-4px u-mb-14px">
+    <a href="{{ route('periods.index') }}" class="back-link-dox">← Daftar Periode</a>
+    <div class="u-d-flex u-ai-center u-jc-space-between u-gap-8px u-mt-6px u-fxw-wrap">
         <div>
-            <div style="font-size:17px;font-weight:600;color:var(--text1)">📅 {{ $period->label }}</div>
+            <div class="page-title">📅 {{ $period->label }}</div>
             @if($period->status === 'open')
-            <span class="badge badge-green" style="margin-top:4px">🟢 Periode Buka</span>
+            <span class="badge badge-green u-mt-4px">🟢 Periode Buka</span>
             @else
-            <span class="badge" style="background:#f0f0f0;color:#666;margin-top:4px">🔒 Tutup</span>
+            <span class="badge u-bg-subtle u-c-text2 u-mt-4px">🔒 Tutup</span>
             @endif
         </div>
         @if($period->status === 'open')
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div class="u-d-flex u-gap-8px u-fxw-wrap">
             <a href="{{ route('periods.edit', $period) }}" class="btn-secondary btn-sm">✏️ Edit</a>
             <form method="POST" action="{{ route('periods.close', $period) }}" onsubmit="return confirm('Tutup periode {{ $period->label }}? Setelah ditutup tidak bisa dibuka kembali.')">
                 @csrf
@@ -26,9 +26,9 @@
     </div>
     @php $latest = \App\Models\Period::orderByDesc('year')->orderByDesc('month')->first(); @endphp
     @if($latest && $latest->id === $period->id)
-    <form method="POST" action="{{ route('periods.destroy', $period) }}" style="margin-top:8px" onsubmit="return confirm('⚠️ HAPUS periode {{ $period->label }}?\n\nSEMUA data (DO, distribusi, cashflow, transfer, dll) akan terhapus permanen.\n\nYakin lanjutkan?')">
+    <form method="POST" action="{{ route('periods.destroy', $period) }}" class="u-mt-8px"onsubmit="return confirm('⚠️ HAPUS periode {{ $period->label }}?\n\nSEMUA data (DO, distribusi, cashflow, transfer, dll) akan terhapus permanen.\n\nYakin lanjutkan?')">
         @csrf @method('DELETE')
-        <button type="submit" class="btn-danger btn-sm" style="background:none;color:#dc2626;border-color:#fca5a5">🗑 Hapus Periode</button>
+        <button type="submit" class="btn-danger btn-sm u-bg-none u-c-danger u-bdc-danger-line">🗑 Hapus Periode</button>
     </form>
     @endif
 </div>
@@ -36,89 +36,89 @@
 {{-- Parameter Awal --}}
 <div class="s-card">
     <div class="s-card-header">📋 Parameter Awal Periode</div>
-    <div style="padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div style="background:var(--melon-50);border-radius:8px;padding:10px 12px">
-            <div style="font-size:10px;color:var(--text3)">Stok Awal</div>
-            <div style="font-size:20px;font-weight:600;color:var(--melon-dark)">{{ number_format($period->opening_stock) }}</div>
-            <div style="font-size:10px;color:var(--text3)">tabung</div>
+    <div class="u-p-12px_14px u-d-grid u-gtc-1fr_1fr u-gap-10px">
+        <div class="u-bg-melon-50 u-r-sm u-p-10px_12px">
+            <div class="u-fs-10px u-c-text3">Stok Awal</div>
+            <div class="u-fs-20px u-fw-600 u-c-melon-dark">{{ number_format($period->opening_stock, 0, ',', '.') }}</div>
+            <div class="u-fs-10px u-c-text3">tabung</div>
         </div>
-        <div style="background:#f0fdf4;border-radius:8px;padding:10px 12px">
-            <div style="font-size:10px;color:var(--text3)">Saldo Kas Awal</div>
-            <div style="font-size:14px;font-weight:600;color:#166534">Rp {{ number_format($period->opening_cash) }}</div>
+        <div class="u-bg-subtle u-r-sm u-p-10px_12px">
+            <div class="u-fs-10px u-c-text3">Saldo Kas Awal</div>
+            <div class="u-fs-14px u-fw-600 u-c-ok-ink">Rp {{ number_format($period->opening_cash, 0, ',', '.') }}</div>
         </div>
-        <div style="background:#eff6ff;border-radius:8px;padding:10px 12px">
-            <div style="font-size:10px;color:var(--text3)">Saldo Penampung Awal</div>
-            <div style="font-size:14px;font-weight:600;color:#1e40af">Rp {{ number_format($period->opening_penampung) }}</div>
+        <div class="u-bg-info-soft u-r-sm u-p-10px_12px">
+            <div class="u-fs-10px u-c-text3">Saldo Penampung Awal</div>
+            <div class="u-fs-14px u-fw-600 u-c-violet">Rp {{ number_format($period->opening_penampung, 0, ',', '.') }}</div>
         </div>
-        <div style="background:#faf5ff;border-radius:8px;padding:10px 12px">
-            <div style="font-size:10px;color:var(--text3)">Piutang External Awal</div>
-            <div style="font-size:14px;font-weight:600;color:#6b21a8">Rp {{ number_format($period->opening_external_debt) }}</div>
-            <a href="{{ route('external-debt.index', ['period_id' => $period->id]) }}" style="font-size:10px;color:#6b21a8">Lihat piutang →</a>
+        <div class="u-bg-subtle u-r-sm u-p-10px_12px">
+            <div class="u-fs-10px u-c-text3">Piutang External Awal</div>
+            <div class="u-fs-14px u-fw-600 u-c-violet">Rp {{ number_format($period->opening_external_debt, 0, ',', '.') }}</div>
+            <a href="{{ route('external-debt.index', ['period_id' => $period->id]) }}" class="u-fs-10px u-c-violet">Lihat piutang →</a>
         </div>
-        <div style="background:#fef2f2;border-radius:8px;padding:10px 12px;grid-column:1/-1">
-            <div style="font-size:10px;color:var(--text3)">DO Belum Lunas (bawaan)</div>
-            <div style="font-size:20px;font-weight:600;color:#991b1b">{{ number_format($period->opening_do_unpaid_qty) }} <span style="font-size:12px;font-weight:400">tabung</span></div>
+        <div class="u-bg-subtle u-r-sm u-p-10px_12px u-gc-1_-1">
+            <div class="u-fs-10px u-c-text3">DO Belum Lunas (bawaan)</div>
+            <div class="u-fs-20px u-fw-600 u-c-danger">{{ number_format($period->opening_do_unpaid_qty, 0, ',', '.') }} <span class="u-fs-12px u-fw-400">tabung</span></div>
         </div>
     </div>
 </div>
 
 {{-- Metrik Utama --}}
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
-    <div class="card" style="padding:12px 14px;border-top:3px solid #f97316">
-        <div style="font-size:10px;color:var(--text3)">Total DO Masuk</div>
-        <div style="font-size:22px;font-weight:600;color:#c2410c">{{ number_format($stockIn) }}</div>
-        <div style="font-size:10px;color:var(--text3)">tabung</div>
-        <a href="{{ route('do.index', ['period_id' => $period->id]) }}" style="font-size:10px;color:#c2410c;display:block;margin-top:4px">Lihat DO →</a>
+<div class="u-d-grid u-gtc-1fr_1fr u-gap-10px u-mb-10px">
+    <div class="card u-p-12px_14px u-bdt-3px_solid_orange">
+        <div class="u-fs-10px u-c-text3">Total DO Masuk</div>
+        <div class="u-fs-20px u-fw-600 u-c-orange">{{ number_format($stockIn, 0, ',', '.') }}</div>
+        <div class="u-fs-10px u-c-text3">tabung</div>
+        <a href="{{ route('do.index', ['period_id' => $period->id]) }}" class="u-fs-10px u-c-orange u-d-block u-mt-4px">Lihat DO →</a>
     </div>
-    <div class="card" style="padding:12px 14px;border-top:3px solid #3b82f6">
-        <div style="font-size:10px;color:var(--text3)">Total Distribusi</div>
-        <div style="font-size:22px;font-weight:600;color:#1d4ed8">{{ number_format($stockOut) }}</div>
-        <div style="font-size:10px;color:var(--text3)">tabung terjual</div>
-        <a href="{{ route('distributions.index', ['period_id' => $period->id]) }}" style="font-size:10px;color:#1d4ed8;display:block;margin-top:4px">Lihat →</a>
+    <div class="card u-p-12px_14px u-bdt-3px_solid_info">
+        <div class="u-fs-10px u-c-text3">Total Distribusi</div>
+        <div class="u-fs-20px u-fw-600 u-c-info">{{ number_format($stockOut, 0, ',', '.') }}</div>
+        <div class="u-fs-10px u-c-text3">tabung terjual</div>
+        <a href="{{ route('distributions.index', ['period_id' => $period->id]) }}" class="u-fs-10px u-c-info u-d-block u-mt-4px">Lihat →</a>
     </div>
-    <div class="card" style="padding:12px 14px;border-top:3px solid var(--melon)">
-        <div style="font-size:10px;color:var(--text3)">Stok Sisa</div>
+    <div class="card u-p-12px_14px u-bdt-3px_solid_melon">
+        <div class="u-fs-10px u-c-text3">Stok Sisa</div>
         @php $stockSisaCalc = $period->opening_stock + $stockIn - $stockOut; @endphp
-        <div style="font-size:22px;font-weight:600;color:{{ $stockSisaCalc >= 0 ? 'var(--melon-dark)' : '#dc2626' }}">{{ number_format($stockSisa) }}</div>
-        <div style="font-size:10px;color:var(--text3)">= {{ $period->opening_stock }} + {{ $stockIn }} − {{ $stockOut }}</div>
+        <div class="u-fs-20px u-fw-600 {{ $stockSisaCalc >= 0 ? 'u-c-melon-dark' : 'u-c-danger' }}">{{ number_format($stockSisa, 0, ',', '.') }}</div>
+        <div class="u-fs-10px u-c-text3">= {{ $period->opening_stock }} + {{ $stockIn }} − {{ $stockOut }}</div>
     </div>
-    <div class="card" style="padding:12px 14px;border-top:3px solid #8b5cf6">
-        <div style="font-size:10px;color:var(--text3)">Total Penjualan</div>
-        <div style="font-size:16px;font-weight:600;color:#6d28d9">Rp {{ number_format($totalSales) }}</div>
-        <div style="font-size:10px;color:var(--text3)">Modal: Rp {{ number_format($totalModal) }}</div>
-        <div style="font-size:10px;color:var(--text3)">Margin kotor: Rp {{ number_format($grossMargin) }}</div>
+    <div class="card u-p-12px_14px u-bdt-3px_solid_violet">
+        <div class="u-fs-10px u-c-text3">Total Penjualan</div>
+        <div class="u-fs-16px u-fw-600 u-c-violet">Rp {{ number_format($totalSales, 0, ',', '.') }}</div>
+        <div class="u-fs-10px u-c-text3">Modal: Rp {{ number_format($totalModal, 0, ',', '.') }}</div>
+        <div class="u-fs-10px u-c-text3">Margin kotor: Rp {{ number_format($grossMargin, 0, ',', '.') }}</div>
     </div>
 </div>
 
 {{-- Rekening Penampung --}}
 <div class="s-card">
-    <div class="s-card-header" style="display:flex;justify-content:space-between">
+    <div class="s-card-header u-d-flex u-jc-space-between">
         <span>🏦 Rekening Penampung</span>
         <a href="{{ route('transfer.index', ['period_id' => $period->id]) }}" class="section-link">Detail →</a>
     </div>
-    <div style="padding:12px 14px">
+    <div class="u-p-12px_14px">
         <table class="mob-table">
             <tr>
                 <td>Saldo Awal</td>
-                <td class="r bold">Rp {{ number_format($period->opening_penampung) }}</td>
+                <td class="r bold">Rp {{ number_format($period->opening_penampung, 0, ',', '.') }}</td>
             </tr>
             <tr>
                 <td>Total Setoran Kurir</td>
-                <td class="r bold" style="color:var(--melon-dark)">+ Rp {{ number_format($totalDeposited) }}</td>
+                <td class="r bold u-c-melon-dark">+ Rp {{ number_format($totalDeposited, 0, ',', '.') }}</td>
             </tr>
             <tr>
                 <td>Total Transfer ke Rek Utama</td>
-                <td class="r bold" style="color:#dc2626">− Rp {{ number_format($totalTransferred) }}</td>
+                <td class="r bold u-c-danger">− Rp {{ number_format($totalTransferred, 0, ',', '.') }}</td>
             </tr>
             @if($totalWithdrawn > 0)
             <tr>
                 <td>Pemakaian Penampung (di luar DO)</td>
-                <td class="r bold" style="color:#dc2626">− Rp {{ number_format($totalWithdrawn) }}</td>
+                <td class="r bold u-c-danger">− Rp {{ number_format($totalWithdrawn, 0, ',', '.') }}</td>
             </tr>
             @endif
-            <tr style="background:var(--melon-50)">
+            <tr class="u-bg-melon-50">
                 <td class="bold">Saldo Penampung Sekarang</td>
-                <td class="r bold" style="color:{{ $penampungBalance >= 0 ? '#c2410c' : '#dc2626' }}">Rp {{ number_format($penampungBalance) }}</td>
+                <td class="r bold {{ $penampungBalance >= 0 ? 'u-c-orange' : 'u-c-danger' }}">Rp {{ number_format($penampungBalance, 0, ',', '.') }}</td>
             </tr>
         </table>
     </div>
@@ -126,32 +126,32 @@
 
 {{-- Status DO --}}
 <div class="s-card">
-    <div class="s-card-header" style="display:flex;justify-content:space-between">
+    <div class="s-card-header u-d-flex u-jc-space-between">
         <span>📦 Status Pembayaran DO</span>
         <a href="{{ route('do.index', ['period_id' => $period->id]) }}" class="section-link">Kelola →</a>
     </div>
-    <div style="padding:12px 14px">
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px">
-            <div style="background:#f0fdf4;border-radius:8px;padding:10px;text-align:center">
-                <div style="font-size:22px;font-weight:600;color:#166534">{{ $doPaid }}</div>
-                <div style="font-size:10px;color:var(--text3)">DO Lunas</div>
+    <div class="u-p-12px_14px">
+        <div class="u-d-grid u-gtc-1fr_1fr_1fr u-gap-8px u-mb-10px">
+            <div class="u-bg-subtle u-r-sm u-p-10px u-ta-center">
+                <div class="u-fs-20px u-fw-600 u-c-ok-ink">{{ $doPaid }}</div>
+                <div class="u-fs-10px u-c-text3">DO Lunas</div>
             </div>
-            <div style="background:#fffbeb;border-radius:8px;padding:10px;text-align:center">
-                <div style="font-size:22px;font-weight:600;color:#b45309">{{ $doPartial }}</div>
-                <div style="font-size:10px;color:var(--text3)">DO Sebagian</div>
+            <div class="u-bg-warn-soft u-r-sm u-p-10px u-ta-center">
+                <div class="u-fs-20px u-fw-600 u-c-orange">{{ $doPartial }}</div>
+                <div class="u-fs-10px u-c-text3">DO Sebagian</div>
             </div>
-            <div style="background:#fef2f2;border-radius:8px;padding:10px;text-align:center">
-                <div style="font-size:22px;font-weight:600;color:#991b1b">{{ $doUnpaid }}</div>
-                <div style="font-size:10px;color:var(--text3)">Blm Lunas (tab)</div>
+            <div class="u-bg-subtle u-r-sm u-p-10px u-ta-center">
+                <div class="u-fs-20px u-fw-600 u-c-danger">{{ $doUnpaid }}</div>
+                <div class="u-fs-10px u-c-text3">Blm Lunas (tab)</div>
             </div>
         </div>
         @if($doUnpaid > 0)
-        <div style="background:#fef2f2;border:0.5px solid #fca5a5;border-radius:8px;padding:10px 12px;font-size:11px;color:#991b1b">
-            ⚠️ Masih ada <strong>{{ number_format($doUnpaid) }} tabung</strong> DO yang belum dilunasi.
-            Lunasi via <a href="{{ route('transfer.index', ['period_id' => $period->id]) }}" style="color:#991b1b;text-decoration:underline">Transfer</a>.
+        <div class="u-bg-subtle u-bd-1px_solid_danger-line u-r-sm u-p-10px_12px u-fs-11px u-c-danger">
+            ⚠️ Masih ada <strong>{{ number_format($doUnpaid, 0, ',', '.') }} tabung</strong> DO yang belum dilunasi.
+            Lunasi via <a href="{{ route('transfer.index', ['period_id' => $period->id]) }}" class="u-c-danger u-td-underline">Transfer</a>.
         </div>
         @else
-        <div style="background:#f0fdf4;border:0.5px solid #86efac;border-radius:8px;padding:10px 12px;font-size:11px;color:#166534">
+        <div class="u-bg-subtle u-bd-1px_solid_ok-line u-r-sm u-p-10px_12px u-fs-11px u-c-ok-ink">
             ✅ Semua DO periode ini sudah lunas.
         </div>
         @endif

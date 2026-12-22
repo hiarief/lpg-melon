@@ -21,12 +21,12 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
     {{-- Bulan & Tahun --}}
     <div class="s-card">
         <div class="s-card-header">🗓 Bulan & Tahun</div>
-        <div style="padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="u-p-12px_14px u-d-grid u-gtc-1fr_1fr u-gap-10px">
             <div>
                 <label class="field-label">Bulan</label>
                 @if($isEdit)
-                <input type="text" value="{{ $monthNames[$period->month] }}" class="field-input" style="background:var(--surface2);color:var(--text3);cursor:not-allowed" readonly>
-                <span style="font-size:10px;color:var(--text3);display:block;margin-top:3px">Tidak bisa diubah</span>
+                <input type="text" value="{{ $monthNames[$period->month] }}" class="field-input u-bg-surface2 u-c-text3 u-cursor-not-allowed" readonly>
+                <span class="u-fs-10px u-c-text3 u-d-block u-mt-3px">Tidak bisa diubah</span>
                 @else
                 <select name="month" class="field-select" required>
                     @foreach($monthNames as $num => $name)
@@ -38,8 +38,8 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
             <div>
                 <label class="field-label">Tahun</label>
                 @if($isEdit)
-                <input type="text" value="{{ $period->year }}" class="field-input" style="background:var(--surface2);color:var(--text3);cursor:not-allowed" readonly>
-                <span style="font-size:10px;color:var(--text3);display:block;margin-top:3px">Tidak bisa diubah</span>
+                <input type="text" value="{{ $period->year }}" class="field-input u-bg-surface2 u-c-text3 u-cursor-not-allowed" readonly>
+                <span class="u-fs-10px u-c-text3 u-d-block u-mt-3px">Tidak bisa diubah</span>
                 @else
                 <input type="number" name="year" value="{{ $suggested->year }}" min="2020" max="2100" class="field-input" required>
                 @endif
@@ -51,16 +51,16 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
     <div class="s-card">
         <div class="s-card-header">💰 Saldo Awal</div>
         @if(!$isEdit && $latest)
-        <div style="padding:10px 14px 0;font-size:11px;color:var(--text3)">
+        <div class="u-p-10px_14px_0 u-fs-11px u-c-text3">
             Terisi otomatis dari saldo akhir {{ $latest->label }}. Bisa diubah kalau uang aslinya berbeda.
         </div>
         @endif
-        <div style="padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="u-p-12px_14px u-d-grid u-gtc-1fr_1fr u-gap-10px">
             <div>
                 <label class="field-label">Stok Tabung Sisa (tabung)</label>
                 <input type="number" name="opening_stock" value="{{ old('opening_stock', $isEdit ? $period->opening_stock : $prevStockSisa) }}" min="0" class="field-input" required>
                 @if(!$isEdit && $latest)
-                <span style="font-size:10px;color:var(--text3);display:block;margin-top:3px">Sisa stok dari {{ $latest->label }}</span>
+                <span class="u-fs-10px u-c-text3 u-d-block u-mt-3px">Sisa stok dari {{ $latest->label }}</span>
                 @endif
             </div>
             <div>
@@ -75,54 +75,54 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
                 <label class="field-label">Piutang External Dibawa (Rp)</label>
                 <input type="number" name="opening_external_debt" value="{{ old('opening_external_debt', $isEdit ? $period->opening_external_debt : $saldoAwal['opening_external_debt']) }}" min="0" class="field-input" required>
             </div>
-            <div style="grid-column:1/-1">
+            <div class="u-gc-1_-1">
                 <label class="field-label">Tabungan / Surplus Dibawa (Rp)</label>
                 <input type="number" name="opening_surplus" value="{{ old('opening_surplus', $isEdit ? ($period->opening_surplus ?? 0) : $saldoAwal['opening_surplus']) }}" min="0" class="field-input">
-                <span style="font-size:10px;color:var(--text3);display:block;margin-top:3px">Surplus transfer bulan lalu yang tersimpan di rek utama</span>
+                <span class="u-fs-10px u-c-text3 u-d-block u-mt-3px">Surplus transfer bulan lalu yang tersimpan di rek utama</span>
             </div>
         </div>
     </div>
 
     {{-- DO Carry-Over --}}
     <div class="s-card">
-        <div class="s-card-header" style="display:flex;align-items:center;justify-content:space-between">
+        <div class="s-card-header u-d-flex u-ai-center u-jc-space-between">
             <span>⚠️ DO Belum Lunas dari Bulan Lalu</span>
-            <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:500;color:var(--text2);cursor:pointer">
-                <input type="checkbox" x-model="hasCarryover" style="accent-color:var(--melon)">
+            <label class="u-d-flex u-ai-center u-gap-6px u-fs-11px u-fw-500 u-c-text2 u-cursor-pointer">
+                <input type="checkbox" x-model="hasCarryover" class="u-accent-color-melon">
                 Tambah DO lama manual
             </label>
         </div>
-        <div style="padding:12px 14px">
+        <div class="u-p-12px_14px">
 
             {{-- Existing carry-over (edit mode) --}}
             @if($isEdit && $existingCarryoverDOs->count() > 0)
-            <div style="background:#fffbeb;border:0.5px solid #fde68a;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:11px">
-                <div style="font-weight:600;color:#92400e;margin-bottom:6px">📦 DO Carry-Over yang sudah tercatat:</div>
+            <div class="u-bg-warn-soft u-bd-1px_solid_warn-line u-r-sm u-p-10px_12px u-mb-10px u-fs-11px">
+                <div class="u-fw-600 u-c-orange-ink u-mb-6px">📦 DO Carry-Over yang sudah tercatat:</div>
                 @foreach($existingCarryoverDOs as $udo)
-                <div style="display:flex;justify-content:space-between;padding:3px 0;color:var(--text2)">
-                    <span>{{ $udo->outlet->name }} — {{ $udo->do_date->format('d/m/Y') }} ({{ $udo->qty }} tab × Rp {{ number_format($udo->price_per_unit) }})</span>
-                    <span style="font-weight:600;color:{{ $udo->payment_status === 'paid' ? 'var(--melon-dark)' : '#b45309' }}">
-                        {{ $udo->payment_status === 'paid' ? '✓ Lunas' : 'Sisa: Rp ' . number_format($udo->remainingAmount()) }}
+                <div class="u-d-flex u-jc-space-between u-p-3px_0 u-c-text2">
+                    <span>{{ $udo->outlet->name }} — {{ $udo->do_date->format('d/m/Y') }} ({{ $udo->qty }} tab × Rp {{ number_format($udo->price_per_unit, 0, ',', '.') }})</span>
+                    <span class="u-fw-600 {{ $udo->payment_status === 'paid' ? 'u-c-melon-dark' : 'u-c-orange' }}">
+                        {{ $udo->payment_status === 'paid' ? '✓ Lunas' : 'Sisa: Rp ' . number_format($udo->remainingAmount(), 0, ',', '.') }}
                     </span>
                 </div>
                 @endforeach
-                <div style="margin-top:6px;font-size:10px;color:#b45309">
-                    Untuk mengubah, hapus di <a href="{{ route('do.index', ['period_id' => $period->id]) }}" style="color:#92400e;text-decoration:underline">DO Agen</a> lalu tambah ulang di sini.
+                <div class="u-mt-6px u-fs-10px u-c-orange">
+                    Untuk mengubah, hapus di <a href="{{ route('do.index', ['period_id' => $period->id]) }}" class="u-c-orange-ink u-td-underline">DO Agen</a> lalu tambah ulang di sini.
                 </div>
             </div>
             @endif
 
             {{-- Prev unpaid DO (create mode) --}}
             @if(!$isEdit && $prevUnpaidDOs->count() > 0)
-            <div style="background:#fef2f2;border:0.5px solid #fca5a5;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:11px">
-                <div style="font-weight:600;color:#991b1b;margin-bottom:6px">📋 DO yang masih belum lunas:</div>
+            <div class="u-bg-subtle u-bd-1px_solid_danger-line u-r-sm u-p-10px_12px u-mb-10px u-fs-11px">
+                <div class="u-fw-600 u-c-danger u-mb-6px">📋 DO yang masih belum lunas:</div>
                 @foreach($prevUnpaidDOs as $udo)
-                <div style="display:flex;justify-content:space-between;padding:3px 0;color:var(--text2)">
+                <div class="u-d-flex u-jc-space-between u-p-3px_0 u-c-text2">
                     <span>{{ $udo->outlet->name }} — {{ $udo->do_date->format('d/m/Y') }} ({{ $udo->qty }} tab)</span>
-                    <span style="font-weight:600;color:#991b1b">Sisa: Rp {{ number_format($udo->remainingAmount()) }}</span>
+                    <span class="u-fw-600 u-c-danger">Sisa: Rp {{ number_format($udo->remainingAmount(), 0, ',', '.') }}</span>
                 </div>
                 @endforeach
-                <div style="margin-top:6px;font-size:10px;color:#b91c1c">
+                <div class="u-mt-6px u-fs-10px u-c-danger">
                     ⚡ DO ini sudah tercatat dan otomatis muncul di Transfer. Tidak perlu input ulang.
                 </div>
             </div>
@@ -130,27 +130,27 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
 
             {{-- Carry-over rows input --}}
             <div x-show="hasCarryover" x-cloak x-transition>
-            <fieldset :disabled="!hasCarryover" style="border:0;padding:0;margin:0;min-width:0">
-                <div style="font-size:11px;color:var(--text3);margin-bottom:8px">
+            <fieldset :disabled="!hasCarryover" class="u-bd-0 u-p-0 u-m-0 u-minw-0">
+                <div class="u-fs-11px u-c-text3 u-mb-8px">
                     Isi hanya jika ada DO lama yang <strong>belum pernah diinput</strong> ke sistem sama sekali.
                     @if($isEdit) Baris baru di sini akan ditambahkan ke carry-over yang ada. @endif
                 </div>
-                <div class="s-card" style="margin-bottom:0">
+                <div class="s-card u-mb-0">
                     <div class="scroll-x">
                         <table class="mob-table">
                             <thead>
                                 <tr>
                                     <th>Pangkalan</th>
-                                    <th class="r" style="width:80px">Qty</th>
-                                    <th class="r" style="width:110px">Harga/tab</th>
-                                    <th style="width:32px"></th>
+                                    <th class="r u-w-80px">Qty</th>
+                                    <th class="r u-w-110px">Harga/tab</th>
+                                    <th class="u-w-32px"></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <template x-for="(row, i) in rows" :key="i">
                                     <tr>
                                         <td>
-                                            <select :name="'carryover[' + i + '][outlet_id]'" x-model="row.outlet_id" class="field-select" style="padding:6px 8px;font-size:11px">
+                                            <select :name="'carryover[' + i + '][outlet_id]'" x-model="row.outlet_id" class="field-select field-sm">
                                                 <option value="">-- Pangkalan --</option>
                                                 @foreach($outlets as $o)
                                                 <option value="{{ $o->id }}">{{ $o->name }}</option>
@@ -158,23 +158,23 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
                                             </select>
                                         </td>
                                         <td class="r">
-                                            <input type="number" :name="'carryover[' + i + '][qty]'" x-model.number="row.qty" min="1" class="field-input" style="padding:6px 8px;font-size:11px;text-align:right">
+                                            <input type="number" :name="'carryover[' + i + '][qty]'" x-model.number="row.qty" min="1" class="field-input u-p-6px_8px u-fs-11px u-ta-right">
                                         </td>
                                         <td class="r">
-                                            <input type="number" :name="'carryover[' + i + '][price_per_unit]'" x-model.number="row.price_per_unit" min="1000" class="field-input" style="padding:6px 8px;font-size:11px;text-align:right">
+                                            <input type="number" :name="'carryover[' + i + '][price_per_unit]'" x-model.number="row.price_per_unit" min="1000" class="field-input u-p-6px_8px u-fs-11px u-ta-right">
                                         </td>
-                                        <td style="text-align:center">
-                                            <button type="button" @click="removeRow(i)" style="background:none;border:none;font-size:18px;color:#ef4444;line-height:1;cursor:pointer;padding:0">×</button>
+                                        <td class="u-ta-center">
+                                            <button type="button" @click="removeRow(i)" class="u-bg-none u-bd-none u-fs-18px u-c-danger u-lh-1 u-cursor-pointer u-p-0">×</button>
                                         </td>
                                     </tr>
                                 </template>
                             </tbody>
                             <tfoot>
                                 <tr>
-                                    <td colspan="4" style="padding:8px 10px">
-                                        <div style="display:flex;align-items:center;justify-content:space-between">
-                                            <button type="button" @click="addRow()" class="link-btn" style="color:var(--melon-dark)">+ Tambah Baris</button>
-                                            <span style="font-size:10px;color:var(--text3)">Total baru: <strong x-text="totalCarryover()"></strong> tabung</span>
+                                    <td colspan="4" class="u-p-8px_10px">
+                                        <div class="u-d-flex u-ai-center u-jc-space-between">
+                                            <button type="button" @click="addRow()" class="link-btn u-c-melon-dark">+ Tambah Baris</button>
+                                            <span class="u-fs-10px u-c-text3">Total baru: <strong x-text="totalCarryover()"></strong> tabung</span>
                                         </div>
                                     </td>
                                 </tr>
@@ -189,7 +189,7 @@ $action = $isEdit ? route('periods.update', $period) : route('periods.store');
     </div>
 
     {{-- Actions --}}
-    <div style="display:flex;gap:10px;padding-top:4px">
+    <div class="u-d-flex u-gap-10px u-pt-4px">
         <button type="submit" class="btn-primary">
             {{ $isEdit ? '💾 Simpan Perubahan' : '✅ Buat Periode' }}
         </button>

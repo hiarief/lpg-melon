@@ -1,27 +1,5 @@
 @extends('layouts.app')
 @section('title','Distribusi Harian')
-@push('styles')
-    <style>
-        .kpi-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; margin-bottom:14px; }
-        @media (min-width:420px) { .kpi-grid { grid-template-columns:repeat(4, 1fr); } }
-        .kpi-card {
-            background: var(--surface);
-            border: 0.5px solid var(--border);
-            border-radius: var(--radius-sm);
-            padding: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-        .kpi-label { font-size:10px; color:var(--text3); font-weight:500; }
-        .kpi-value { font-size:18px; font-weight:700; line-height:1.1; }
-        .kpi-sub   { font-size:10px; color:var(--text3); }
-        .page-title { font-weight:700; }
-        .mob-table th, .mob-table td { border: 1px solid rgba(0,0,0,.03); }
-        .mob-table thead th { border-bottom: 1px solid rgba(0,0,0,.03); }
-        .mob-table .total-row td { border-top: 1px solid rgba(0,0,0,.03); }
-    </style>
-@endpush
 @section('content')
 
 {{-- ── Shorthand aliases (tidak ada kalkulasi, hanya unpack dari controller) ── --}}
@@ -109,11 +87,11 @@
                     <thead>
                         <tr>
                             <th>Customer</th>
-                            <th style="width:60px;text-align:center;">Qty</th>
-                            <th style="width:100px;text-align:center;">Harga/Tab</th>
-                            <th style="width:100px;">Status</th>
-                            <th style="width:100px;text-align:center;">Bayar (Rp)</th>
-                            <th style="width:28px;"></th>
+                            <th class="u-w-60px u-ta-center">Qty</th>
+                            <th class="u-w-100px u-ta-center">Harga/Tab</th>
+                            <th class="u-w-100px">Status</th>
+                            <th class="u-w-100px u-ta-center">Bayar (Rp)</th>
+                            <th class="u-w-28px"></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -201,7 +179,7 @@
     CHART — ANALISIS DISTRIBUSI HARIAN
 ══════════════════════════════════════════════════════════ --}}
 <div class="s-card">
-    <div class="s-card-header row-between" style="flex-wrap:wrap;">
+    <div class="s-card-header row-between u-fxw-wrap">
         <span>📈 Ringkasan Distribusi</span>
     </div>
     <div class="pad-sm">
@@ -210,24 +188,24 @@
         <div class="kpi-grid">
             <div class="kpi-card">
                 <span class="kpi-label">Total Distribusi</span>
-                <span class="kpi-value" style="color:#f10cfd;">{{ number_format($s['allQty']) }}</span>
+                <span class="kpi-value u-c-violet">{{ number_format($s['allQty'], 0, ',', '.') }}</span>
                 <span class="kpi-sub">bulan ini</span>
             </div>
             <div class="kpi-card">
                 <span class="kpi-label">Stok Awal</span>
-                <span class="kpi-value" style="color:#f80b0b;">{{ number_format($period->opening_stock) }}</span>
+                <span class="kpi-value u-c-danger">{{ number_format($period->opening_stock, 0, ',', '.') }}</span>
                 <span class="kpi-sub">bulan lalu</span>
             </div>
             <div class="kpi-card">
                 <span class="kpi-label">Total DO</span>
-                <span class="kpi-value" style="color:#fd990c;">{{ number_format($totalDoQty) }}</span>
+                <span class="kpi-value u-c-warn">{{ number_format($totalDoQty, 0, ',', '.') }}</span>
                 <span class="kpi-sub">bulan ini</span>
             </div>
             <div class="kpi-card">
                 <span class="kpi-label">Stok Tersedia</span>
                 @php $stokTersedia = $period->opening_stock + $totalDoQty - $s['allQty']; @endphp
-                <span class="kpi-value text-melon">{{ number_format($stokTersedia) }}</span>
-                <span class="kpi-sub">{{ number_format($period->opening_stock) }}+{{ number_format($totalDoQty) }}-{{ number_format($s['allQty']) }}</span>
+                <span class="kpi-value text-melon">{{ number_format($stokTersedia, 0, ',', '.') }}</span>
+                <span class="kpi-sub">{{ number_format($period->opening_stock, 0, ',', '.') }}+{{ number_format($totalDoQty, 0, ',', '.') }}-{{ number_format($s['allQty'], 0, ',', '.') }}</span>
             </div>
             <div class="kpi-card">
                 <span class="kpi-label">Avg / Hari Aktif</span>
@@ -236,19 +214,19 @@
             </div>
             <div class="kpi-card">
                 <span class="kpi-label">Avg Harga / Tab</span>
-                <span class="kpi-value" style="color:#7c3aed;">Rp {{ number_format($s['avgHargaC']) }}</span>
+                <span class="kpi-value u-c-violet">Rp {{ number_format($s['avgHargaC'], 0, ',', '.') }}</span>
                 <span class="kpi-sub">rata-rata bulan ini</span>
             </div>
             <div class="kpi-card {{ $s['piutang'] > 0 ? 'border-warn-red' : '' }}">
                 <span class="kpi-label">Sisa Piutang</span>
                 <span class="kpi-value {{ $s['piutang'] > 0 ? 'text-red' : 'text-melon' }}">
-                    {{ $s['piutang'] > 0 ? 'Rp '.number_format($s['piutang']) : '✓ Lunas' }}
+                    {{ $s['piutang'] > 0 ? 'Rp '.number_format($s['piutang'], 0, ',', '.') : '✓ Lunas' }}
                 </span>
                 <span class="kpi-sub">belum terbayar</span>
             </div>
             <div class="kpi-card border-mint">
                 <span class="kpi-label">Total Margin</span>
-                <span class="kpi-value text-green">Rp {{ number_format($s['allMargin']) }}</span>
+                <span class="kpi-value text-green">Rp {{ number_format($s['allMargin'], 0, ',', '.') }}</span>
                 <span class="kpi-sub">tagihan − HPP Rp16.000/tab</span>
             </div>
         </div>
@@ -285,12 +263,12 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
 
         {{-- Ranking piutang --}}
         @if($rankPiutang->count() > 0)
-        <div style="overflow:hidden;border:0.5px solid var(--border);border-radius:var(--radius-sm);">
+        <div class="u-overflow-hidden u-bd-1px_solid_border u-r-radius-sm">
             <div class="scroll-x">
                 <table class="rank-table">
                     <thead>
                         <tr>
-                            <th style="width:32px;">#</th>
+                            <th class="u-w-32px">#</th>
                             <th>Customer</th>
                             <th class="r">Tagihan</th>
                             <th class="r">Terbayar</th>
@@ -300,35 +278,35 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
                         </tr>
                     </thead>
                     <tbody>
-                        @php $rankColors = ['#A32D2D','#D85A30','#BA7517','#854F0B','#5F5E5A']; @endphp
+                        @php $rankColors = ['var(--c-danger)','var(--c-orange)','var(--c-warn)','var(--c-warn-ink)','var(--c-text2)']; @endphp
                         @foreach($rankPiutang as $i => $rc)
                         @php
                             $pctShare = $s['piutang'] > 0 ? round($rc['piutang'] / $s['piutang'] * 100) : 0;
-                            $rColor   = $rankColors[$i] ?? '#888';
-                            $barColor = $rc['pct_lunas'] >= 70 ? 'var(--melon)' : ($rc['pct_lunas'] >= 40 ? '#f59e0b' : '#dc2626');
-                            if ($rc['pct_lunas'] == 0)       { $sLbl = 'Belum bayar';    $sBg = '#fef2f2';          $sCol = '#991b1b'; }
-                            elseif ($rc['pct_lunas'] < 50)   { $sLbl = 'Sebagian kecil'; $sBg = '#fff7ed';          $sCol = '#9a3412'; }
-                            elseif ($rc['pct_lunas'] < 80)   { $sLbl = 'Sebagian';       $sBg = '#eff6ff';          $sCol = '#1e40af'; }
+                            $rColor   = $rankColors[$i] ?? 'var(--c-text3)';
+                            $barColor = $rc['pct_lunas'] >= 70 ? 'var(--melon)' : ($rc['pct_lunas'] >= 40 ? 'var(--c-warn)' : 'var(--c-danger)');
+                            if ($rc['pct_lunas'] == 0)       { $sLbl = 'Belum bayar';    $sBg = 'var(--c-subtle)';          $sCol = 'var(--c-danger)'; }
+                            elseif ($rc['pct_lunas'] < 50)   { $sLbl = 'Sebagian kecil'; $sBg = 'var(--c-warn-soft)';          $sCol = 'var(--c-orange)'; }
+                            elseif ($rc['pct_lunas'] < 80)   { $sLbl = 'Sebagian';       $sBg = 'var(--c-info-soft)';          $sCol = 'var(--c-violet)'; }
                             else                             { $sLbl = 'Hampir lunas';   $sBg = 'var(--melon-light)'; $sCol = 'var(--melon-deep)'; }
                         @endphp
                         <tr>
-                            <td><span class="rank-num" style="background:{{ $rColor }};">{{ $i + 1 }}</span></td>
+                            <td><span class="rank-num v-bg" style="--v-bg:{{ $rColor }}">{{ $i + 1 }}</span></td>
                             <td class="bold">
                                 {{ $rc['name'] }}
-                                @if($rc['type'] === 'contract') <span style="color:#d97706;">★</span> @endif
+                                @if($rc['type'] === 'contract') <span class="u-c-orange">★</span> @endif
                             </td>
-                            <td class="r text-secondary">Rp {{ number_format($rc['tagihan']) }}</td>
-                            <td class="r text-melon">Rp {{ number_format($rc['bayar']) }}</td>
-                            <td class="r bold" style="color:{{ $rColor }};">Rp {{ number_format($rc['piutang']) }}</td>
+                            <td class="r text-secondary">Rp {{ number_format($rc['tagihan'], 0, ',', '.') }}</td>
+                            <td class="r text-melon">Rp {{ number_format($rc['bayar'], 0, ',', '.') }}</td>
+                            <td class="r bold v-c" style="--v-c:{{ $rColor }}">Rp {{ number_format($rc['piutang'], 0, ',', '.') }}</td>
                             <td>
-                                <div class="text-note" style="margin-bottom:3px;">
+                                <div class="text-note u-mb-3px">
                                     {{ $rc['pct_lunas'] }}% · {{ $pctShare }}% total
                                 </div>
                                 <div class="progress-bar">
-                                    <div class="progress-fill" style="width:{{ $rc['pct_lunas'] }}%;background:{{ $barColor }};"></div>
+                                    <div class="progress-fill v-w v-bg" style="--v-w:{{ $rc['pct_lunas'] }}%;--v-bg:{{ $barColor }}"></div>
                                 </div>
                             </td>
-                            <td><span class="badge" style="background:{{ $sBg }};color:{{ $sCol }};">{{ $sLbl }}</span></td>
+                            <td><span class="badge v-bg v-c" style="--v-bg:{{ $sBg }};--v-c:{{ $sCol }}">{{ $sLbl }}</span></td>
                         </tr>
                         @endforeach
                     </tbody>
@@ -336,7 +314,7 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
             </div>
         </div>
         @else
-        <div class="pill pill-green" style="margin-top:6px;">
+        <div class="pill pill-green u-mt-6px">
             <span class="pill-icon">✓</span>
             <span>Semua customer sudah lunas — tidak ada piutang bulan ini</span>
         </div>
@@ -366,7 +344,7 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
                 <tr>
                     <th class="sticky-col-header-lg min-w-110">Customer</th>
                     @for($d = 1; $d <= $daysInMonth; $d++)
-                        <th class="r" style="min-width:28px;">{{ $d }}</th>
+                        <th class="r u-minw-28px">{{ $d }}</th>
                     @endfor
                     <th class="r bg-melon-50">Tab</th>
                     <th class="r bg-melon-50">Nilai (Rp)</th>
@@ -388,78 +366,77 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
                 <tr class="{{ $c->type === 'contract' ? 'row-contract' : '' }}">
                     <td class="bold sticky-col-body-lg min-w-110 {{ $c->type === 'contract' ? 'bg-contract' : '' }}">
                         {{ $c->name }}
-                        @if($c->type === 'contract') <span style="color:#d97706;">★</span> @endif
+                        @if($c->type === 'contract') <span class="u-c-orange">★</span> @endif
                     </td>
                     @for($day = 1; $day <= $daysInMonth; $day++)
                     @php $cell = $grid[$c->id][$day] ?? null; @endphp
-                    <td class="r" style="padding:6px 2px;font-size:10px;">
+                    <td class="r u-p-6px_2px u-fs-10px">
                         @if($cell)
-                            <span style="color:{{ $cell['payment_status'] === 'deferred' ? '#ca8a04' : ($cell['payment_status'] === 'partial' ? '#2563eb' : 'var(--melon-dark)') }};font-weight:600;"
-                                title="Nilai: Rp {{ number_format($cell['total_value']) }} | Bayar: Rp {{ number_format($cell['paid_amount']) }}">
+                            <span class="{{ $cell['payment_status'] === 'deferred' ? 'u-c-warn' : ($cell['payment_status'] === 'partial' ? 'u-c-info' : 'u-c-melon-dark') }} u-fw-600"title="Nilai: Rp {{ number_format($cell['total_value'], 0, ',', '.') }} | Bayar: Rp {{ number_format($cell['paid_amount'], 0, ',', '.') }}">
                                 {{ $cell['qty'] }}{{ count($cell['ids']) > 1 ? '*' : '' }}
                             </span>
                         @else
-                            <span style="color:var(--border);">–</span>
+                            <span class="u-c-border">–</span>
                         @endif
                     </td>
                     @endfor
                     <td class="r bold {{ $t['qty'] > 0 ? 'text-melon' : 'text-muted' }}">
-                        {{ $t['qty'] > 0 ? number_format($t['qty']) : '-' }}
+                        {{ $t['qty'] > 0 ? number_format($t['qty'], 0, ',', '.') : '-' }}
                     </td>
-                    <td class="r">{{ $t['total_value'] > 0 ? 'Rp '.number_format($t['total_value']) : '-' }}</td>
-                    <td class="r" style="color:{{ $t['paid'] < $t['total_value'] && $t['total_value'] > 0 ? '#dc2626' : 'var(--melon-dark)' }};">
-                        {{ $t['total_value'] > 0 ? 'Rp '.number_format($t['paid']) : '-' }}
+                    <td class="r">{{ $t['total_value'] > 0 ? 'Rp '.number_format($t['total_value'], 0, ',', '.') : '-' }}</td>
+                    <td class="r {{ $t['paid'] < $t['total_value'] && $t['total_value'] > 0 ? 'u-c-danger' : 'u-c-melon-dark' }}">
+                        {{ $t['total_value'] > 0 ? 'Rp '.number_format($t['paid'], 0, ',', '.') : '-' }}
                     </td>
-                    <td class="r" style="color:#7c3aed;font-weight:600;">
-                        {{ $avgHarga > 0 ? 'Rp '.number_format($avgHarga) : '-' }}
+                    <td class="r u-c-violet u-fw-600">
+                        {{ $avgHarga > 0 ? 'Rp '.number_format($avgHarga, 0, ',', '.') : '-' }}
                     </td>
-                    <td class="r" style="font-weight:600;color:{{ $margin >= 0 ? '#059669' : '#dc2626' }};">
-                        {{ $t['qty'] > 0 ? 'Rp '.number_format($margin) : '-' }}
+                    <td class="r u-fw-600 {{ $margin >= 0 ? 'u-c-ok-ink' : 'u-c-danger' }}">
+                        {{ $t['qty'] > 0 ? 'Rp '.number_format($margin, 0, ',', '.') : '-' }}
                     </td>
-                    <td class="r" style="font-weight:600;color:{{ $selisih > 0 ? '#dc2626' : ($t['total_value'] > 0 ? 'var(--melon-dark)' : 'var(--text3)') }};">
-                        {{ $t['total_value'] > 0 ? ($selisih > 0 ? 'Rp '.number_format($selisih) : '✓ Lunas') : '-' }}
+                    <td class="r u-fw-600 {{ $selisih > 0 ? 'u-c-danger' : ($t['total_value'] > 0 ? 'u-c-melon-dark' : 'u-c-text3') }}">
+                        {{ $t['total_value'] > 0 ? ($selisih > 0 ? 'Rp '.number_format($selisih, 0, ',', '.') : '✓ Lunas') : '-' }}
                     </td>
                 </tr>
                 @endforeach
 
                 {{-- Total row --}}
                 <tr class="total-row">
-                    <td class="sticky-col-header-lg min-w-110" style="background:var(--melon);color:#fff;">TOTAL</td>
+                    <td class="sticky-col-header-lg min-w-110 u-bg-melon u-c-white">TOTAL</td>
                     @for($day = 1; $day <= $daysInMonth; $day++)
-                        <td class="r" style="font-size:10px;">{{ $dailyFull[$day]['qty'] ?: '-' }}</td>
+                        <td class="r u-fs-10px">{{ $dailyFull[$day]['qty'] ?: '-' }}</td>
                     @endfor
-                    <td class="r">{{ number_format($s['allQty']) }}</td>
-                    <td class="r">Rp {{ number_format($s['allVal']) }}</td>
-                    <td class="r">Rp {{ number_format($s['allPaid']) }}</td>
-                    <td class="r">Rp {{ number_format($avgPriceTotal) }}</td>
-                    <td class="r">Rp {{ number_format($s['allMargin']) }}</td>
-                    <td class="r">{{ $s['piutang'] > 0 ? 'Rp '.number_format($s['piutang']) : '✓ Lunas' }}</td>
+                    <td class="r">{{ number_format($s['allQty'], 0, ',', '.') }}</td>
+                    <td class="r">Rp {{ number_format($s['allVal'], 0, ',', '.') }}</td>
+                    <td class="r">Rp {{ number_format($s['allPaid'], 0, ',', '.') }}</td>
+                    <td class="r">Rp {{ number_format($avgPriceTotal, 0, ',', '.') }}</td>
+                    <td class="r">Rp {{ number_format($s['allMargin'], 0, ',', '.') }}</td>
+                    <td class="r">{{ $s['piutang'] > 0 ? 'Rp '.number_format($s['piutang'], 0, ',', '.') : '✓ Lunas' }}</td>
                 </tr>
 
                 {{-- Avg harga/tab per hari --}}
                 <tr class="bg-purple-50">
                     <td class="sticky-col-body-lg min-w-110 bg-purple-50">
-                        <span class="grid-hdr" style="color:#7c3aed;">Avg Harga/Tab</span>
+                        <span class="grid-hdr u-c-violet">Avg Harga/Tab</span>
                         <div class="grid-sub">rata-rata per hari</div>
                     </td>
                     @for($day = 1; $day <= $daysInMonth; $day++)
                         @php $avg = $dailyFull[$day]['avgHarga'] ?? 0; @endphp
-                        <td class="r" style="font-size:10px;color:{{ $avg > 0 ? '#7c3aed' : 'var(--border)' }};font-weight:{{ $avg > 0 ? 600 : 400 }};">
-                            {{ $avg > 0 ? number_format($avg / 1000, 1).'k' : '-' }}
+                        <td class="r u-fs-10px {{ $avg > 0 ? 'u-c-violet' : 'u-c-border' }} {{ $avg > 0 ? 'u-fw-600' : 'u-fw-400' }}">
+                            {{ $avg > 0 ? number_format($avg / 1000, 1, ',', '.').'k' : '-' }}
                         </td>
                     @endfor
-                    <td class="r" style="color:#7c3aed;font-weight:700;font-size:11px;"></td>
-                    <td class="r" style="color:#7c3aed;font-weight:700;font-size:11px;"></td>
-                    <td class="r" style="color:#7c3aed;font-weight:700;font-size:11px;"></td>
-                    <td class="r" style="color:#7c3aed;font-weight:700;font-size:11px;">Rp {{ number_format($avgPriceTotal) }}/tab</td>
-                    <td class="r" style="color:#7c3aed;font-weight:700;font-size:11px;"></td>
-                    <td class="r" style="color:#7c3aed;font-weight:700;font-size:11px;"></td>
+                    <td class="r u-c-violet u-fw-700 u-fs-11px"></td>
+                    <td class="r u-c-violet u-fw-700 u-fs-11px"></td>
+                    <td class="r u-c-violet u-fw-700 u-fs-11px"></td>
+                    <td class="r u-c-violet u-fw-700 u-fs-11px">Rp {{ number_format($avgPriceTotal, 0, ',', '.') }}/tab</td>
+                    <td class="r u-c-violet u-fw-700 u-fs-11px"></td>
+                    <td class="r u-c-violet u-fw-700 u-fs-11px"></td>
                 </tr>
 
                 {{-- Selisih piutang per hari --}}
                 <tr class="bg-red-50">
                     <td class="sticky-col-body-lg min-w-110 bg-red-50">
-                        <span class="grid-hdr" style="color:#dc2626;">Selisih (Piutang)</span>
+                        <span class="grid-hdr u-c-danger">Selisih (Piutang)</span>
                         <div class="grid-sub">nilai − terbayar</div>
                     </td>
                     @for($day = 1; $day <= $daysInMonth; $day++)
@@ -467,44 +444,44 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
                             $dvD  = $dailyFull[$day]['val'];
                             $dSel = $dailyFull[$day]['selisih'];
                         @endphp
-                        <td class="r" style="font-size:10px;color:{{ $dSel > 0 ? '#dc2626' : ($dvD > 0 ? 'var(--melon-dark)' : 'var(--border)') }};font-weight:{{ $dSel > 0 || $dvD > 0 ? 600 : 400 }};">
-                            {{ $dvD > 0 ? ($dSel > 0 ? number_format($dSel / 1000).'k' : '✓') : '-' }}
+                        <td class="r u-fs-10px {{ $dSel > 0 ? 'u-c-danger' : ($dvD > 0 ? 'u-c-melon-dark' : 'u-c-border') }} {{ $dSel > 0 || $dvD > 0 ? 'u-fw-600' : 'u-fw-400' }}">
+                            {{ $dvD > 0 ? ($dSel > 0 ? number_format($dSel / 1000, 0, ',', '.').'k' : '✓') : '-' }}
                         </td>
                     @endfor
-                    <td class="r text-muted" style="font-size:10px;">tagihan</td>
-                    <td class="r text-muted" style="font-size:10px;">terbayar</td>
-                    <td class="r" style="font-weight:700;font-size:12px;color:{{ $s['piutang'] > 0 ? '#dc2626' : 'var(--melon-dark)' }};">
-                        {{ $s['piutang'] > 0 ? 'Rp '.number_format($s['piutang']) : '✓ Lunas' }}
+                    <td class="r text-muted u-fs-10px">tagihan</td>
+                    <td class="r text-muted u-fs-10px">terbayar</td>
+                    <td class="r u-fw-700 u-fs-12px {{ $s['piutang'] > 0 ? 'u-c-danger' : 'u-c-melon-dark' }}">
+                        {{ $s['piutang'] > 0 ? 'Rp '.number_format($s['piutang'], 0, ',', '.') : '✓ Lunas' }}
                     </td>
-                    <td class="r text-muted" style="font-size:10px;"></td>
-                    <td class="r text-muted" style="font-size:10px;"></td>
-                    <td class="r text-muted" style="font-size:10px;"></td>
+                    <td class="r text-muted u-fs-10px"></td>
+                    <td class="r text-muted u-fs-10px"></td>
+                    <td class="r text-muted u-fs-10px"></td>
                 </tr>
 
                 {{-- Penjualan (Rp) per hari --}}
                 <tr class="bg-blue-50">
                     <td class="sticky-col-body-lg min-w-110 bg-blue-50">
-                        <span class="grid-hdr" style="color:#1d4ed8;">Penjualan (Rp)</span>
+                        <span class="grid-hdr u-c-info">Penjualan (Rp)</span>
                         <div class="grid-sub">nilai jual per hari</div>
                     </td>
                     @for($day = 1; $day <= $daysInMonth; $day++)
                         @php $dVal = $dailyFull[$day]['val'] ?? 0; @endphp
-                        <td class="r" style="font-size:10px;color:{{ $dVal > 0 ? '#1d4ed8' : 'var(--border)' }};font-weight:{{ $dVal > 0 ? 600 : 400 }};">
-                            {{ $dVal > 0 ? number_format($dVal / 1000).'k' : '-' }}
+                        <td class="r u-fs-10px {{ $dVal > 0 ? 'u-c-info' : 'u-c-border' }} {{ $dVal > 0 ? 'u-fw-600' : 'u-fw-400' }}">
+                            {{ $dVal > 0 ? number_format($dVal / 1000, 0, ',', '.').'k' : '-' }}
                         </td>
                     @endfor
-                    <td class="r" style="color:#1d4ed8;font-weight:700;font-size:11px;">Rp {{ number_format($s['allVal']) }}</td>
-                    <td class="r" style="color:#1d4ed8;font-weight:700;font-size:11px;"></td>
-                    <td class="r" style="color:#1d4ed8;font-weight:700;font-size:11px;"></td>
-                    <td class="r" style="color:#1d4ed8;font-weight:700;font-size:11px;"></td>
-                    <td class="r" style="color:#1d4ed8;font-weight:700;font-size:11px;"></td>
-                    <td class="r" style="color:#1d4ed8;font-weight:700;font-size:11px;"></td>
+                    <td class="r u-c-info u-fw-700 u-fs-11px">Rp {{ number_format($s['allVal'], 0, ',', '.') }}</td>
+                    <td class="r u-c-info u-fw-700 u-fs-11px"></td>
+                    <td class="r u-c-info u-fw-700 u-fs-11px"></td>
+                    <td class="r u-c-info u-fw-700 u-fs-11px"></td>
+                    <td class="r u-c-info u-fw-700 u-fs-11px"></td>
+                    <td class="r u-c-info u-fw-700 u-fs-11px"></td>
                 </tr>
 
                 {{-- Margin (Rp) per hari — setelah HPP Rp16.000/tabung --}}
                 <tr class="bg-mint-50">
                     <td class="sticky-col-body-lg min-w-110 bg-mint-50">
-                        <span class="grid-hdr" style="color:#059669;">Margin (Rp)</span>
+                        <span class="grid-hdr u-c-ok-ink">Margin (Rp)</span>
                         <div class="grid-sub">penjualan − HPP 16rb/tab</div>
                     </td>
                     @for($day = 1; $day <= $daysInMonth; $day++)
@@ -512,16 +489,16 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
                             $dMar = $dailyFull[$day]['margin'] ?? 0;
                             $dQty = $dailyFull[$day]['qty'] ?? 0;
                         @endphp
-                        <td class="r" style="font-size:10px;color:{{ $dMar > 0 ? '#059669' : ($dQty > 0 ? '#dc2626' : 'var(--border)') }};font-weight:{{ $dQty > 0 ? 600 : 400 }};">
-                            {{ $dQty > 0 ? number_format($dMar / 1000).'k' : '-' }}
+                        <td class="r u-fs-10px {{ $dMar > 0 ? 'u-c-ok-ink' : ($dQty > 0 ? 'u-c-danger' : 'u-c-border') }} {{ $dQty > 0 ? 'u-fw-600' : 'u-fw-400' }}">
+                            {{ $dQty > 0 ? number_format($dMar / 1000, 0, ',', '.').'k' : '-' }}
                         </td>
                     @endfor
-                    <td class="r" style="color:#059669;font-weight:700;font-size:11px;"></td>
-                    <td class="r" style="color:#059669;font-weight:700;font-size:11px;"></td>
-                    <td class="r" style="color:#059669;font-weight:700;font-size:11px;"></td>
-                    <td class="r" style="color:#059669;font-weight:700;font-size:11px;"></td>
-                    <td class="r" style="color:#059669;font-weight:700;font-size:11px;">Rp {{ number_format($s['allMargin']) }}</td>
-                    <td class="r" style="color:#059669;font-weight:700;font-size:11px;"></td>
+                    <td class="r u-c-ok-ink u-fw-700 u-fs-11px"></td>
+                    <td class="r u-c-ok-ink u-fw-700 u-fs-11px"></td>
+                    <td class="r u-c-ok-ink u-fw-700 u-fs-11px"></td>
+                    <td class="r u-c-ok-ink u-fw-700 u-fs-11px"></td>
+                    <td class="r u-c-ok-ink u-fw-700 u-fs-11px">Rp {{ number_format($s['allMargin'], 0, ',', '.') }}</td>
+                    <td class="r u-c-ok-ink u-fw-700 u-fs-11px"></td>
                 </tr>
 
                 {{-- Avg per hari aktif --}}
@@ -531,25 +508,25 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
                         <div class="grid-sub">dari {{ $s['activeDays'] }} hari aktif</div>
                     </td>
                     @for($day = 1; $day <= $daysInMonth; $day++)
-                        <td class="r bg-surface2" style="font-size:11px;color:var(--text2);">–</td>
+                        <td class="r bg-surface2 u-fs-11px u-c-text2">–</td>
                     @endfor
-                    <td class="r bg-surface2" style="font-size:11px;color:var(--text2);font-weight:600;">{{ $avgQtyPerDay }} tab</td>
-                    <td class="r bg-surface2" style="font-size:11px;color:var(--text2);">Rp {{ number_format($avgValPerDay) }}</td>
-                    <td class="r bg-surface2" style="font-size:11px;color:var(--text2);">Rp {{ number_format($avgPaidPerDay) }}</td>
-                    <td class="r bg-surface2" style="font-size:11px;color:var(--text2);"></td>
-                    <td class="r bg-surface2" style="font-size:11px;color:var(--text2);"></td>
-                    <td class="r bg-surface2" style="font-size:11px;color:var(--text2);"></td>
+                    <td class="r bg-surface2 u-fs-11px u-c-text2 u-fw-600">{{ $avgQtyPerDay }} tab</td>
+                    <td class="r bg-surface2 u-fs-11px u-c-text2">Rp {{ number_format($avgValPerDay, 0, ',', '.') }}</td>
+                    <td class="r bg-surface2 u-fs-11px u-c-text2">Rp {{ number_format($avgPaidPerDay, 0, ',', '.') }}</td>
+                    <td class="r bg-surface2 u-fs-11px u-c-text2"></td>
+                    <td class="r bg-surface2 u-fs-11px u-c-text2"></td>
+                    <td class="r bg-surface2 u-fs-11px u-c-text2"></td>
                 </tr>
             </tbody>
         </table>
     </div>
     <div class="table-footnote">
-        <span><span style="color:var(--melon-dark);font-weight:600;">Hijau</span> = Lunas</span>
-        <span><span style="color:#ca8a04;font-weight:600;">Kuning</span> = Ditunda</span>
-        <span><span style="color:#2563eb;font-weight:600;">Biru</span> = Sebagian</span>
-        <span><span style="color:#d97706;font-weight:600;">★</span> = Kontrak</span>
-        <span><span style="color:#7c3aed;font-weight:600;">Ungu</span> = Avg Harga</span>
-        <span><span style="color:#dc2626;font-weight:600;">Merah</span> = Piutang</span>
+        <span><span class="u-c-melon-dark u-fw-600">Hijau</span> = Lunas</span>
+        <span><span class="u-c-warn u-fw-600">Kuning</span> = Ditunda</span>
+        <span><span class="u-c-info u-fw-600">Biru</span> = Sebagian</span>
+        <span><span class="u-c-orange u-fw-600">★</span> = Kontrak</span>
+        <span><span class="u-c-violet u-fw-600">Ungu</span> = Avg Harga</span>
+        <span><span class="u-c-danger u-fw-600">Merah</span> = Piutang</span>
     </div>
 </div>
 {{-- ══════════════════════════════════════════════════════════
@@ -599,14 +576,14 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
                     <td class="bold">{{ $dist->customer->name }}</td>
                     <td class="text-muted">{{ $dist->courier->name }}</td>
                     <td class="r bold">{{ $dist->qty }}</td>
-                    <td class="r">{{ number_format($dist->price_per_unit) }}</td>
-                    <td class="r bold">{{ number_format($distNilai) }}</td>
-                    <td class="r" style="font-weight:600;color:{{ $distMargin >= 0 ? '#059669' : '#dc2626' }};">
-                        {{ number_format($distMargin) }}
+                    <td class="r">{{ number_format($dist->price_per_unit, 0, ',', '.') }}</td>
+                    <td class="r bold">{{ number_format($distNilai, 0, ',', '.') }}</td>
+                    <td class="r u-fw-600 {{ $distMargin >= 0 ? 'u-c-ok-ink' : 'u-c-danger' }}">
+                        {{ number_format($distMargin, 0, ',', '.') }}
                     </td>
-                    <td class="r">{{ number_format($dist->paid_amount) }}</td>
-                    <td class="r bold" style="color:{{ $distSelisih > 0 ? '#dc2626' : 'var(--melon-dark)' }};">
-                        {{ $distSelisih > 0 ? number_format($distSelisih) : '✓' }}
+                    <td class="r">{{ number_format($dist->paid_amount, 0, ',', '.') }}</td>
+                    <td class="r bold {{ $distSelisih > 0 ? 'u-c-danger' : 'u-c-melon-dark' }}">
+                        {{ $distSelisih > 0 ? number_format($distSelisih, 0, ',', '.') : '✓' }}
                     </td>
                     <td>
                         @if($dist->payment_status === 'paid')
@@ -623,12 +600,12 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
                             <a href="{{ route('distributions.edit', $dist) }}" class="link-btn-sm">Edit</a>
                             @if(in_array($dist->payment_status, ['deferred','partial']))
                                 <button onclick="document.getElementById('pay-{{ $dist->id }}').classList.toggle('hidden')"
-                                        class="link-btn-sm" style="color:var(--melon-dark);">Bayar</button>
+                                        class="link-btn-sm u-c-melon-dark">Bayar</button>
                             @endif
                             <form method="POST" action="{{ route('distributions.destroy', $dist) }}"
                                 class="inline-form" onsubmit="return confirm('Hapus?')">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="link-btn-sm" style="color:#dc2626;">Hapus</button>
+                                <button type="submit" class="link-btn-sm u-c-danger">Hapus</button>
                             </form>
                         </div>
                         @if(in_array($dist->payment_status, ['deferred','partial']))
@@ -651,15 +628,15 @@ $rankPiutang = $customers->map(function ($c) use ($customerTotals) {
                 @endforelse
                 <tr class="total-row-light">
                     <td colspan="3" class="r">TOTAL</td>
-                    <td class="r">{{ number_format($totalQty) }}</td>
+                    <td class="r">{{ number_format($totalQty, 0, ',', '.') }}</td>
                     <td></td>
-                    <td class="r">{{ number_format($totalNilai) }}</td>
-                    <td class="r" style="color:#059669;">
-                        {{ number_format($totalMargin) }}
+                    <td class="r">{{ number_format($totalNilai, 0, ',', '.') }}</td>
+                    <td class="r u-c-ok-ink">
+                        {{ number_format($totalMargin, 0, ',', '.') }}
                     </td>
-                    <td class="r">{{ number_format($totalBayar) }}</td>
-                    <td class="r" style="color:#dc2626;">
-                        {{ number_format($totalSelisih) }}
+                    <td class="r">{{ number_format($totalBayar, 0, ',', '.') }}</td>
+                    <td class="r u-c-danger">
+                        {{ number_format($totalSelisih, 0, ',', '.') }}
                     </td>
                     <td colspan="{{ $period->status === 'open' ? 2 : 1 }}"></td>
                 </tr>

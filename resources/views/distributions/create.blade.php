@@ -2,9 +2,9 @@
 @section('title', isset($distribution) ? 'Edit Distribusi' : 'Input Distribusi')
 @section('content')
 
-<div style="margin-top:4px;margin-bottom:12px">
-    <a href="{{ route('distributions.index', ['period_id' => isset($distribution) ? $distribution->period_id : $period->id]) }}" style="font-size:12px;color:var(--text3)">← Distribusi</a>
-    <div style="font-size:16px;font-weight:600;color:var(--text1);margin-top:4px">
+<div class="u-mt-4px u-mb-12px">
+    <a href="{{ route('distributions.index', ['period_id' => isset($distribution) ? $distribution->period_id : $period->id]) }}" class="back-link-dox">← Distribusi</a>
+    <div class="page-title">
         {{ isset($distribution) ? '✏️ Edit Distribusi' : '🚚 Input Distribusi' }}
     </div>
 </div>
@@ -27,9 +27,9 @@
     {{-- Kurir & Tanggal --}}
     <div class="s-card">
         <div class="s-card-header">🚚 Detail Distribusi</div>
-        <div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+        <div class="u-p-12px_14px u-d-flex u-fxd-column u-gap-10px">
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div class="u-d-grid u-gtc-1fr_1fr u-gap-10px">
                 <div>
                     <label class="field-label">Kurir</label>
                     <select name="courier_id" class="field-select" required>
@@ -62,7 +62,7 @@
                 </select>
             </div>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div class="u-d-grid u-gtc-1fr_1fr u-gap-10px">
                 <div>
                     <label class="field-label">Qty (tabung)</label>
                     <input type="number" name="qty" x-model.number="qty"
@@ -78,13 +78,13 @@
             </div>
 
             {{-- Live total --}}
-            <div style="display:flex;align-items:center;justify-content:space-between;background:var(--melon-50);border:0.5px solid var(--border);border-radius:8px;padding:10px 12px">
-                <span style="font-size:12px;color:var(--text3)">
-                    <span x-text="qty || 0" style="font-weight:600;color:var(--text1)"></span> tabung
+            <div class="u-d-flex u-ai-center u-jc-space-between u-bg-melon-50 u-bd-1px_solid_border u-r-sm u-p-10px_12px">
+                <span class="u-fs-12px u-c-text3">
+                    <span x-text="qty || 0" class="u-fw-600 u-c-text1"></span> tabung
                     &times;
-                    <span x-text="fmt(price)" style="font-weight:600;color:var(--text1)"></span>
+                    <span x-text="fmt(price)" class="u-fw-600 u-c-text1"></span>
                 </span>
-                <span style="font-size:16px;font-weight:700;color:var(--melon-dark)" x-text="fmt(total)">-</span>
+                <span class="u-fs-16px u-fw-700 u-c-melon-dark"x-text="fmt(total)">-</span>
             </div>
 
         </div>
@@ -93,7 +93,7 @@
     {{-- Pembayaran --}}
     <div class="s-card">
         <div class="s-card-header">💳 Pembayaran</div>
-        <div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+        <div class="u-p-12px_14px u-d-flex u-fxd-column u-gap-10px">
 
             <div>
                 <label class="field-label">Status Pembayaran</label>
@@ -121,7 +121,7 @@
         </div>
     </div>
 
-    <div style="display:flex;gap:10px">
+    <div class="u-d-flex u-gap-10px">
         <button type="submit" class="btn-primary">
             {{ isset($distribution) ? '💾 Update' : '✅ Simpan' }}
         </button>

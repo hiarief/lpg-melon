@@ -2,76 +2,57 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login — Rekap Gas LPG 3KG</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Masuk — Rekap Gas</title>
+    <script defer src="{{ asset('assets/js/cdn.min.js') }}"></script>
+    @include('layouts.partials.stylesheet')
 </head>
-<body class="min-h-screen bg-gradient-to-br from-orange-600 to-orange-800 flex items-center justify-center p-4">
+<body class="auth-page">
 
-    <div class="w-full max-w-sm">
-        {{-- Logo / Brand --}}
-        <div class="text-center mb-8">
-            <div class="text-6xl mb-3">饲料配方系统</div>
-            <h1 class="text-2xl font-bold text-white">Feed Formula System</h1>
-            <p class="text-orange-200 text-sm mt-1">Sistem Manajemen Formula    </p>
+    <div class="auth-box">
+        <div class="auth-brand">
+            <div class="brand-icon">⛽</div>
+            <h1>LPG 3KG</h1>
+            <p>Rekap &amp; Manajemen</p>
         </div>
 
-        {{-- Card --}}
-        <div class="bg-white rounded-2xl shadow-2xl p-8">
-            <h2 class="text-lg font-bold text-gray-800 mb-6 text-center">Masuk ke Sistem</h2>
+        <div class="auth-card">
+            <h2>Masuk ke Sistem</h2>
 
             @if($errors->any())
-            <div class="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 mb-5 text-sm">
-                ❌ {{ $errors->first() }}
-            </div>
+            <div class="notice notice-danger">❌ {{ $errors->first() }}</div>
             @endif
 
-            <form method="POST" action="{{ route('login') }}" class="space-y-4">
+            <form method="POST" action="{{ route('login') }}" class="stack">
                 @csrf
 
                 <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1.5">Username</label>
-                    <input type="text" name="username"
-                           value="{{ old('username') }}"
-                           class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                           placeholder="Masukkan username"
-                           autofocus required>
+                    <label class="field-label" for="username">Username</label>
+                    <input type="text" id="username" name="username" value="{{ old('username') }}" class="field-input"
+                           placeholder="Masukkan username" autocomplete="username" autofocus required>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1.5">Password</label>
-                    <div class="relative" x-data="{ show: false }">
-                        <input :type="show ? 'text' : 'password'"
-                               name="password"
-                               class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent pr-10"
-                               placeholder="Masukkan password"
-                               required>
-                        <button type="button" @click="show = !show"
-                                class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs">
-                            <span x-text="show ? '🙈' : '👁'"></span>
+                    <label class="field-label" for="password">Password</label>
+                    <div class="input-wrap" x-data="{ show: false }">
+                        <input :type="show ? 'text' : 'password'" type="password" id="password" name="password" class="field-input"
+                               placeholder="Masukkan password" autocomplete="current-password" required>
+                        <button type="button" class="input-eye" @click="show = !show" aria-label="Tampilkan password">
+                            <span x-text="show ? '🙈' : '👁'">👁</span>
                         </button>
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between">
-                    <label class="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
-                        <input type="checkbox" name="remember" class="rounded border-gray-300 text-orange-500">
-                        Ingat saya
-                    </label>
-                </div>
+                <label class="auth-check">
+                    <input type="checkbox" name="remember"> Ingat saya
+                </label>
 
-                <button type="submit"
-                        class="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2.5 rounded-lg transition text-sm mt-2">
-                    Masuk →
-                </button>
+                <button type="submit" class="btn-primary">Masuk →</button>
             </form>
         </div>
 
-        <p class="text-center text-orange-200 text-xs mt-6">
-            &copy; {{ date('Y') }}
-        </p>
+        <p class="auth-foot">&copy; {{ date('Y') }}</p>
     </div>
 
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </body>
 </html>

@@ -86,8 +86,8 @@
 {{-- Info period --}}
 <div class="form-info-dox">
     Periode: <strong>{{ $period->label }}</strong> ·
-    Stok awal: <strong>{{ number_format($period->opening_stock) }}</strong> tab ·
-    Status: <strong style="color:{{ $period->status === 'open' ? '#10B981' : '#6B7280' }}">
+    Stok awal: <strong>{{ number_format($period->opening_stock, 0, ',', '.') }}</strong> tab ·
+    Status: <strong class="{{ $period->status === 'open' ? 'u-c-ok' : 'u-c-text3' }}">
         {{ $period->status === 'open' ? '🟢 Buka' : '🔒 Tutup' }}
     </strong>
 </div>

@@ -77,11 +77,4 @@ class PayslipController extends Controller
 
         return view('payslip.show', compact('courier', 'period', 'periods', 'distributions', 'totalTabung', 'upahTabung', 'hariDistribusi', 'tunjanganTransportasi', 'tunjanganKendaraan', 'totalPendapatanKotor', 'bensinTotal', 'rokokTotal', 'makanTotal', 'jatahBensin', 'bensinTerpakai', 'potonganBensin', 'potonganMakanRokok', 'totalPotongan', 'gajiBersih', 'distByDay'));
     }
-
-    public function print(Request $request, Courier $courier)
-    {
-        // Sama dengan show tapi view print-friendly (tanpa navbar)
-        $request->merge(['print' => true]);
-        return $this->show($request, $courier);
-    }
 }

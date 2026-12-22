@@ -1,142 +1,6 @@
 @extends('layouts.app')
 @section('title', 'DO Agen')
 
-@push('styles')
-<style>
-    /* KPI DO — paksa 2 kolom × 2 baris (4 card) di semua ukuran layar */
-    .kpi-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    /* ── Tombol sel tanggal × pangkalan ───────────────────────────────── */
-    .day-cell { text-align: center; padding: 4px 2px; }
-
-    .do-cell-btn {
-        display: inline-flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 0;
-        min-width: 40px;
-        padding: 3px 5px;
-        border-radius: 7px;
-        cursor: pointer;
-        font-family: inherit;
-        line-height: 1.15;
-        background: var(--cb-bg);
-        border: 1px solid var(--cb-bd);
-        color: var(--cb-fg);
-        transition: transform .12s ease, box-shadow .12s ease;
-    }
-    .do-cell-btn:hover  { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0,0,0,.12); }
-    .do-cell-btn:active { transform: translateY(0); }
-    .do-cell-btn:focus-visible { outline: 2px solid var(--melon); outline-offset: 1px; }
-
-    .do-cell-qty     { font-size: 11px; font-weight: 700; }
-    .do-cell-info    { font-size: 8.5px; font-weight: 600; opacity: .9; white-space: nowrap; }
-    .do-cell-surplus { font-size: 7.5px; font-weight: 700; color: #4338CA; white-space: nowrap; }
-
-    /* ── Modal detail (di luar .s-card, jadi position:fixed aman) ─────── */
-    #doModal {
-        display: none;
-        position: fixed;
-        inset: 0;
-        z-index: 9999;
-        align-items: center;
-        justify-content: center;
-        padding: 16px;
-    }
-    #doModal.is-open { display: flex; }
-
-    .do-modal-backdrop {
-        position: absolute;
-        inset: 0;
-        background: rgba(27, 40, 30, .48);
-        backdrop-filter: blur(3px);
-    }
-    .do-modal-panel {
-        position: relative;
-        background: var(--surface);
-        border-radius: var(--radius);
-        box-shadow: var(--shadow-lg);
-        width: 100%;
-        max-width: 600px;
-        max-height: 86vh;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-    }
-    .do-modal-head {
-        padding: 14px 16px;
-        border-bottom: 1px solid var(--border);
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-        flex-shrink: 0;
-    }
-    .do-modal-title { font-size: 15px; font-weight: 700; color: var(--text1); }
-    .do-modal-subrow { display: flex; align-items: center; gap: 8px; margin-top: 5px; flex-wrap: wrap; }
-    .do-modal-badge {
-        font-size: 10px; font-weight: 700;
-        padding: 2px 9px; border-radius: 999px;
-        background: var(--surface2); color: var(--text3);
-    }
-    .do-modal-sub { font-size: 10px; color: var(--text3); }
-    .do-modal-x {
-        background: none; border: none; cursor: pointer;
-        font-size: 22px; line-height: 1; color: var(--text3);
-        padding: 0 4px; font-family: inherit;
-    }
-    .do-modal-x:hover { color: var(--text1); }
-    .do-modal-body {
-        padding: 14px 16px;
-        overflow-y: auto;
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-    }
-
-    /* Isi modal */
-    .dm-grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .dm-stat  { border-radius: 8px; padding: 9px 11px; }
-    .dm-stat-l { font-size: 9px; }
-    .dm-stat-v { font-size: 14px; font-weight: 700; }
-
-    .dm-sec-title { font-size: 11px; font-weight: 700; color: var(--text2); margin-bottom: 6px; }
-    .dm-card {
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        padding: 9px 11px;
-        background: var(--surface);
-    }
-    .dm-row { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
-    .dm-name { font-size: 12px; font-weight: 700; color: var(--text1); }
-    .dm-sub  { font-size: 10px; color: var(--text3); }
-    .dm-pill {
-        font-size: 9px; font-weight: 700;
-        padding: 2px 8px; border-radius: 999px; white-space: nowrap;
-    }
-    .dm-line { display: flex; gap: 12px; margin-top: 6px; font-size: 10px; flex-wrap: wrap; }
-    .dm-pay  { margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--border); }
-    .dm-pay-t { font-size: 9px; font-weight: 700; color: var(--text3); margin-bottom: 3px; }
-    .dm-pay-r { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; color: var(--text2); }
-
-    .dm-tf {
-        border: 1px solid #C7D2FE;
-        border-radius: 8px;
-        padding: 9px 11px;
-        background: #F5F7FF;
-    }
-    .dm-note {
-        border-radius: 8px;
-        padding: 9px 11px;
-        font-size: 10px;
-        line-height: 1.6;
-    }
-    .dm-empty { font-size: 11px; color: var(--text3); font-style: italic; }
-    .dm-stack { display: flex; flex-direction: column; gap: 7px; }
-</style>
-@endpush
 
 @section('content')
 
@@ -148,7 +12,7 @@
     <div class="page-header-left">
         <span class="page-title">📦 DO Agen</span>
 
-        <form method="GET" action="{{ route('do.index') }}" style="display:inline">
+        <form method="GET" action="{{ route('do.index') }}" class="u-d-inline">
             <select name="period_id" onchange="this.form.submit()" class="field-select field-select-inline">
                 @foreach($periods as $p)
                     <option value="{{ $p->id }}" {{ $p->id == $period->id ? 'selected' : '' }}>{{ $p->label }}</option>
@@ -166,13 +30,13 @@
     @if($period->status === 'open')
         <a href="{{route('do.create', ['period_id' => $period->id]) }}" class="btn-primary btn-sm">+ Input DO</a>
     @endif
-    <form method="GET" action="{{ route('do.export-year') }}" style="display:inline-flex;align-items:center;gap:6px">
-        <select name="year" class="field-select" style="padding:6px 10px;font-size:12px;width:auto">
+    <form method="GET" action="{{ route('do.export-year') }}" class="u-d-inline-flex u-ai-center u-gap-6px">
+        <select name="year" class="field-select field-select-inline">
             @for($y = date('Y'); $y >= 2020; $y--)
                 <option value="{{ $y }}" {{ $y == date('Y') ? 'selected' : '' }}>{{ $y }}</option>
             @endfor
         </select>
-        <button type="submit" class="btn-sm" style="background:#059669;color:#fff;border:none;padding:6px 12px;border-radius:4px;font-size:12px;cursor:pointer;">📥 Export Excel</button>
+        <button type="submit" class="btn-primary btn-sm">📥 Export Excel</button>
     </form>
 </div>
 
@@ -229,34 +93,34 @@
 ══════════════════════════════════════════════════════════════ --}}
 @php
     $cellMeta = [
-        'lunas'    => ['bg' => '#E1F5EE', 'bd' => '#1D9E75', 'fg' => '#0F6E56', 'label' => 'Lunas'],
-        'sebagian' => ['bg' => '#FAEEDA', 'bd' => '#EF9F27', 'fg' => '#854F0B', 'label' => 'Sebagian'],
-        'belum'    => ['bg' => '#FCEBEB', 'bd' => '#E24B4A', 'fg' => '#A32D2D', 'label' => 'Belum bayar'],
-        'kosong'   => ['bg' => '#F7F9F7', 'bd' => '#D2D9D3', 'fg' => '#6F7A71', 'label' => '—'],
+        'lunas'    => ['bg' => 'var(--c-ok-soft)', 'bd' => 'var(--c-ok)', 'fg' => 'var(--c-ok-ink)', 'label' => 'Lunas'],
+        'sebagian' => ['bg' => 'var(--c-warn-soft)', 'bd' => 'var(--c-warn)', 'fg' => 'var(--c-warn-ink)', 'label' => 'Sebagian'],
+        'belum'    => ['bg' => 'var(--c-danger-soft)', 'bd' => 'var(--c-danger)', 'fg' => 'var(--c-danger)', 'label' => 'Belum bayar'],
+        'kosong'   => ['bg' => 'var(--c-subtle)', 'bd' => 'var(--c-line)', 'fg' => 'var(--c-text3)', 'label' => '—'],
     ];
 @endphp
 
 <div class="s-card">
-    <div class="s-card-header" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+    <div class="s-card-header u-d-flex u-fxw-wrap u-ai-center u-gap-8px">
         <span>📅 Rekap DO per Tanggal</span>
-        <span style="margin-left:auto;font-size:10px;font-weight:400;color:var(--text3);font-style:italic">
+        <span class="u-ml-auto u-fs-10px u-fw-400 u-c-text3 u-font-style-italic">
             klik angka untuk rincian pembayaran
         </span>
     </div>
 
     {{-- Legend warna --}}
-    <div style="display:flex;flex-wrap:wrap;gap:14px;padding:0 18px 10px;font-size:10px;color:var(--text3)">
+    <div class="u-d-flex u-fxw-wrap u-gap-14px u-p-0_18px_10px u-fs-10px u-c-text3">
         @foreach([
-            ['#E1F5EE', '#1D9E75', 'Lunas'],
-            ['#FAEEDA', '#EF9F27', 'Sebagian'],
-            ['#FCEBEB', '#E24B4A', 'Belum bayar'],
+            ['var(--c-ok-soft)', 'var(--c-ok)', 'Lunas'],
+            ['var(--c-warn-soft)', 'var(--c-warn)', 'Sebagian'],
+            ['var(--c-danger-soft)', 'var(--c-danger)', 'Belum bayar'],
         ] as [$bg, $bd, $lbl])
-            <span style="display:flex;align-items:center;gap:5px">
-                <span style="width:12px;height:12px;border-radius:3px;background:{{ $bg }};border:1px solid {{ $bd }}"></span> {{ $lbl }}
+            <span class="u-d-flex u-ai-center u-gap-4px">
+                <span style="--v-bg:{{ $bg }};--v-bd:1px solid {{ $bd }}" class="u-w-12px u-h-12px u-r-xs v-bg v-bd"></span> {{ $lbl }}
             </span>
         @endforeach
-        <span style="display:flex;align-items:center;gap:5px">
-            <span style="font-weight:700;color:#4338CA">+</span> ada surplus transfer
+        <span class="u-d-flex u-ai-center u-gap-4px">
+            <span class="u-fw-700 u-c-violet">+</span> ada surplus transfer
         </span>
     </div>
 
@@ -297,22 +161,22 @@
                                 title="{{ $det['dateFmt'] }} — {{ $outlet->name }} · {{ $meta['label'] }}"
                                 style="--cb-bg:{{ $meta['bg'] }};--cb-bd:{{ $meta['bd'] }};--cb-fg:{{ $meta['fg'] }}">
                                 <span class="do-cell-qty">{{ $det['qty'] }}</span>
-                                <span class="do-cell-info">{{ $det['sisa'] > 0 ? number_format($det['sisa']/1000).'k' : '✓' }}</span>
+                                <span class="do-cell-info">{{ $det['sisa'] > 0 ? number_format($det['sisa']/1000, 0, ',', '.').'k' : '✓' }}</span>
                                 @if($det['surplus'] > 0)
-                                    <span class="do-cell-surplus">+{{ number_format($det['surplus']/1000) }}k</span>
+                                    <span class="do-cell-surplus">+{{ number_format($det['surplus']/1000, 0, ',', '.') }}k</span>
                                 @endif
                             </button>
                         @else
-                            <span style="color:var(--gray-300)">-</span>
+                            <span class="u-c-gray-300">-</span>
                         @endif
                     </td>
                     @endfor
 
                     <td class="r bold {{ $outletTotal > 0 ? 'text-melon' : 'text-muted' }}">
-                        {{ $outletTotal > 0 ? number_format($outletTotal) : '-' }}
+                        {{ $outletTotal > 0 ? number_format($outletTotal, 0, ',', '.') : '-' }}
                     </td>
                     <td class="r text-secondary">
-                        {{ $outletTotal > 0 ? 'Rp '.number_format($outletValue) : '-' }}
+                        {{ $outletTotal > 0 ? 'Rp '.number_format($outletValue, 0, ',', '.') : '-' }}
                     </td>
                 </tr>
                 @endforeach
@@ -327,8 +191,8 @@
                     @endphp
                     <td class="day-cell">{{ $dayTotal ?: '-' }}</td>
                     @endfor
-                    <td class="r">{{ number_format($grandTotal) }}</td>
-                    <td class="r">Rp {{ number_format($grandValue) }}</td>
+                    <td class="r">{{ number_format($grandTotal, 0, ',', '.') }}</td>
+                    <td class="r">Rp {{ number_format($grandValue, 0, ',', '.') }}</td>
                 </tr>
             </tbody>
         </table>
@@ -344,7 +208,7 @@
 
     <div class="do-modal-panel">
         <div class="do-modal-head">
-            <div style="flex:1;min-width:0">
+            <div class="u-flex-1 u-minw-0">
                 <div id="doModalTitle" class="do-modal-title"></div>
                 <div class="do-modal-subrow">
                     <span id="doModalBadge" class="do-modal-badge"></span>
@@ -362,27 +226,27 @@
 <div class="kpi-grid">
     <div class="card kpi-card" data-accent="orange">
         <div class="kpi-label">Total DO Diterima</div>
-        <div class="kpi-value text-orange">{{ number_format($grandTotal) }} tab</div>
-        <div class="kpi-sub">Rp {{ number_format($grandValue) }}</div>
+        <div class="kpi-value text-orange">{{ number_format($grandTotal, 0, ',', '.') }} tab</div>
+        <div class="kpi-sub">Rp {{ number_format($grandValue, 0, ',', '.') }}</div>
     </div>
 
     <div class="card kpi-card" data-accent="melon">
         <div class="kpi-label">Total Terbayar ke Agen</div>
-        <div class="kpi-value text-melon">Rp {{ number_format($totalBayarAll) }}</div>
-        <div class="kpi-sub">{{ number_format($rasioLunas, 1) }}% dari nilai DO</div>
+        <div class="kpi-value text-melon">Rp {{ number_format($totalBayarAll, 0, ',', '.') }}</div>
+        <div class="kpi-sub">{{ number_format($rasioLunas, 1, ',', '.') }}% dari nilai DO</div>
     </div>
 
     <div class="card kpi-card" data-accent="blue">
         <div class="kpi-label">Piutang ke Agen</div>
         <div class="kpi-value {{ $totalPiutangAll > 0 ? 'text-red' : 'text-melon' }}">
-            {{ $totalPiutangAll > 0 ? 'Rp '.number_format($totalPiutangAll) : '✓ Lunas' }}
+            {{ $totalPiutangAll > 0 ? 'Rp '.number_format($totalPiutangAll, 0, ',', '.') : '✓ Lunas' }}
         </div>
-        <div class="kpi-sub">{{ number_format($pctPiutang, 1) }}% · termasuk carry-over</div>
+        <div class="kpi-sub">{{ number_format($pctPiutang, 1, ',', '.') }}% · termasuk carry-over</div>
     </div>
 
     <div class="card kpi-card" data-accent="purple">
         <div class="kpi-label">Surplus Transfer</div>
-        <div class="kpi-value text-blue">Rp {{ number_format($grandSurplus) }}</div>
+        <div class="kpi-value text-blue">Rp {{ number_format($grandSurplus, 0, ',', '.') }}</div>
         <div class="kpi-sub">dari transfer ke rek utama</div>
     </div>
 </div>
@@ -398,22 +262,22 @@
         <table class="mob-table">
             <thead>
                 <tr>
-                    <th style="width:28px">#</th>
+                    <th class="u-w-28px">#</th>
                     <th>Pangkalan</th>
                     <th class="r">Nilai DO</th>
                     <th class="r">Terbayar</th>
                     <th class="r">Piutang</th>
-                    <th style="min-width:120px">Progres</th>
+                    <th class="u-minw-120px">Progres</th>
                     <th>Status</th>
                 </tr>
             </thead>
             <tbody>
-                @php $rankColors = ['#991b1b','#c2410c','#b45309','#854F0B','#5F5E5A']; @endphp
+                @php $rankColors = ['var(--c-danger)','var(--c-orange)','var(--c-orange)','var(--c-warn-ink)','var(--c-text2)']; @endphp
 
                 @foreach($rankPiutangDO as $i => $rp)
                 @php
-                    $rColor    = $rankColors[$i] ?? '#888780';
-                    $barColor  = $rp['pct_lunas'] >= 70 ? '#1D9E75' : ($rp['pct_lunas'] >= 40 ? '#EF9F27' : '#E24B4A');
+                    $rColor    = $rankColors[$i] ?? 'var(--c-text3)';
+                    $barColor  = $rp['pct_lunas'] >= 70 ? 'var(--c-ok)' : ($rp['pct_lunas'] >= 40 ? 'var(--c-warn)' : 'var(--c-danger)');
                     $pctShare  = $totalPiutangAll > 0 ? round($rp['piutang'] / $totalPiutangAll * 100) : 0;
 
                     [$sLbl, $sBadge] = match(true) {
@@ -433,13 +297,13 @@
                             <span class="co-tag">↩ c/o</span>
                         @endif
                     </td>
-                    <td class="r">Rp {{ number_format($rp['nilai']) }}</td>
-                    <td class="r text-melon">Rp {{ number_format($rp['bayar']) }}</td>
-                    <td class="r bold" style="color:{{ $rColor }}">Rp {{ number_format($rp['piutang']) }}</td>
+                    <td class="r">Rp {{ number_format($rp['nilai'], 0, ',', '.') }}</td>
+                    <td class="r text-melon">Rp {{ number_format($rp['bayar'], 0, ',', '.') }}</td>
+                    <td class="r bold v-c" style="--v-c:{{ $rColor }}">Rp {{ number_format($rp['piutang'], 0, ',', '.') }}</td>
                     <td>
                         <div class="mini-progress-label">{{ $rp['pct_lunas'] }}% · {{ $pctShare }}% total</div>
                         <div class="mini-progress-track">
-                            <div class="mini-progress-fill" style="width:{{ $rp['pct_lunas'] }}%;--mini-color:{{ $barColor }}"></div>
+                            <div class="mini-progress-fill v-w" style="--v-w:{{ $rp['pct_lunas'] }}%;--mini-color:{{ $barColor }}"></div>
                         </div>
                     </td>
                     <td><span class="badge {{ $sBadge }}">{{ $sLbl }}</span></td>
@@ -481,11 +345,11 @@
                 <tr>
                     <td>{{ $do->do_date->format('d/m/Y') }}</td>
                     <td class="bold">{{ $do->outlet->name }}</td>
-                    <td class="r bold">{{ number_format($do->qty) }}</td>
-                    <td class="r">Rp {{ number_format($do->price_per_unit) }}</td>
-                    <td class="r bold">Rp {{ number_format($do->qty * $do->price_per_unit) }}</td>
-                    <td class="r">Rp {{ number_format($do->paid_amount) }}</td>
-                    <td class="r text-blue">Rp {{ number_format($do->transfers->sum('surplus')) }}</td>
+                    <td class="r bold">{{ number_format($do->qty, 0, ',', '.') }}</td>
+                    <td class="r">Rp {{ number_format($do->price_per_unit, 0, ',', '.') }}</td>
+                    <td class="r bold">Rp {{ number_format($do->qty * $do->price_per_unit, 0, ',', '.') }}</td>
+                    <td class="r">Rp {{ number_format($do->paid_amount, 0, ',', '.') }}</td>
+                    <td class="r text-blue">Rp {{ number_format($do->transfers->sum('surplus'), 0, ',', '.') }}</td>
                     <td>
                         @if($do->payment_status === 'paid')
                             <span class="badge badge-green">✓ Lunas</span>
@@ -501,7 +365,7 @@
                             <a href="{{ route('do.edit', $do) }}" class="link-edit">Edit</a>
                             <form method="POST" action="{{ route('do.destroy', $do) }}" class="inline-form" onsubmit="return confirm('Hapus DO ini?')">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="link-btn danger" {{ $do->transfers()->count() > 0 ? 'disabled style="opacity:0.4"' : '' }}>
+                                <button type="submit" class="link-btn danger" {{ $do->transfers()->count() > 0 ? 'disabled' : '' }}>
                                     {{ $do->transfers()->count() > 0 ? '🔒' : 'Hapus' }}
                                 </button>
                             </form>
@@ -518,11 +382,11 @@
             <tfoot>
                 <tr class="total-row">
                     <td colspan="2" class="bold">Total</td>
-                    <td class="r bold">{{ number_format($dos->sum('qty')) }}</td>
+                    <td class="r bold">{{ number_format($dos->sum('qty'), 0, ',', '.') }}</td>
                     <td class="r"></td>
-                    <td class="r bold">Rp {{ number_format($dos->sum(fn($d) => $d->qty * $d->price_per_unit)) }}</td>
-                    <td class="r bold">Rp {{ number_format($dos->sum('paid_amount')) }}</td>
-                    <td class="r bold">Rp {{ number_format($grandSurplus) }}</td>
+                    <td class="r bold">Rp {{ number_format($dos->sum(fn($d) => $d->qty * $d->price_per_unit), 0, ',', '.') }}</td>
+                    <td class="r bold">Rp {{ number_format($dos->sum('paid_amount'), 0, ',', '.') }}</td>
+                    <td class="r bold">Rp {{ number_format($grandSurplus, 0, ',', '.') }}</td>
                     <td></td>
                     @if($period->status === 'open') <td></td> @endif
                 </tr>
@@ -540,13 +404,13 @@
     <div class="s-card-header s-card-header-warning">
         <span>↩️ Piutang DO Carry-Over (dari bulan lalu)</span>
         <span class="badge badge-orange">
-            {{ number_format($carryoverDOs->sum('qty')) }} tab · Rp {{ number_format($carryoverDOs->sum(fn ($d) => $d->qty * $d->price_per_unit)) }}
+            {{ number_format($carryoverDOs->sum('qty'), 0, ',', '.') }} tab · Rp {{ number_format($carryoverDOs->sum(fn ($d) => $d->qty * $d->price_per_unit), 0, ',', '.') }}
         </span>
     </div>
 
     <div class="warning-note">
         ⚠️ Ini hanya <strong>piutang pembayaran</strong> ke agen dari bulan lalu. Stoknya sudah terhitung di Stok Awal
-        ({{ number_format($period->opening_stock) }} tabung) — tidak dihitung ulang.
+        ({{ number_format($period->opening_stock, 0, ',', '.') }} tabung) — tidak dihitung ulang.
     </div>
 
     <div class="scroll-x">
@@ -569,12 +433,12 @@
                 <tr>
                     <td class="text-muted">{{ $do->do_date->format('d/m/Y') }}</td>
                     <td class="bold">{{ $do->outlet->name }}</td>
-                    <td class="r bold">{{ number_format($do->qty) }}</td>
-                    <td class="r">Rp {{ number_format($do->qty * $do->price_per_unit) }}</td>
-                    <td class="r text-melon">Rp {{ number_format($do->paid_amount) }}</td>
-                    <td class="r text-blue">Rp {{ number_format($do->transfers->sum('surplus')) }}</td>
+                    <td class="r bold">{{ number_format($do->qty, 0, ',', '.') }}</td>
+                    <td class="r">Rp {{ number_format($do->qty * $do->price_per_unit, 0, ',', '.') }}</td>
+                    <td class="r text-melon">Rp {{ number_format($do->paid_amount, 0, ',', '.') }}</td>
+                    <td class="r text-blue">Rp {{ number_format($do->transfers->sum('surplus'), 0, ',', '.') }}</td>
                     <td class="r bold {{ $do->remainingAmount() > 0 ? 'text-red' : 'text-melon' }}">
-                        Rp {{ number_format($do->remainingAmount()) }}
+                        Rp {{ number_format($do->remainingAmount(), 0, ',', '.') }}
                     </td>
                     <td>
                         @if($do->payment_status === 'paid')
@@ -602,11 +466,11 @@
             <tfoot>
                 <tr class="total-row">
                     <td colspan="2" class="bold">Total</td>
-                    <td class="r bold">{{ number_format($carryoverDOs->sum('qty')) }}</td>
-                    <td class="r bold">Rp {{ number_format($carryoverDOs->sum(fn($d) => $d->qty * $d->price_per_unit)) }}</td>
-                    <td class="r bold">Rp {{ number_format($carryoverDOs->sum(fn($d) => $d->paid_amount + $d->transfers->sum('surplus'))) }}</td>
-                    <td class="r bold">Rp {{ number_format($carryoverDOs->sum(fn($d) => $d->transfers->sum('surplus'))) }}</td>
-                    <td class="r bold">Rp {{ number_format($carryoverDOs->sum(fn($d) => $d->remainingAmount())) }}</td>
+                    <td class="r bold">{{ number_format($carryoverDOs->sum('qty'), 0, ',', '.') }}</td>
+                    <td class="r bold">Rp {{ number_format($carryoverDOs->sum(fn($d) => $d->qty * $d->price_per_unit), 0, ',', '.') }}</td>
+                    <td class="r bold">Rp {{ number_format($carryoverDOs->sum(fn($d) => $d->paid_amount + $d->transfers->sum('surplus')), 0, ',', '.') }}</td>
+                    <td class="r bold">Rp {{ number_format($carryoverDOs->sum(fn($d) => $d->transfers->sum('surplus')), 0, ',', '.') }}</td>
+                    <td class="r bold">Rp {{ number_format($carryoverDOs->sum(fn($d) => $d->remainingAmount()), 0, ',', '.') }}</td>
                     <td></td>
                     @if($period->status === 'open') <td></td> @endif
                 </tr>
@@ -627,16 +491,16 @@
             const DATA = @json($doDayDetail);
 
             const DAY_META = {
-                'lunas':         { bg:'#E1F5EE', bd:'#1D9E75', fg:'#0F6E56', label:'Lunas'          },
-                'sebagian':      { bg:'#FAEEDA', bd:'#EF9F27', fg:'#854F0B', label:'Sebagian'       },
-                'belum':         { bg:'#FCEBEB', bd:'#E24B4A', fg:'#A32D2D', label:'Belum bayar'    },
-                'transfer-saja': { bg:'#EEF2FF', bd:'#6366F1', fg:'#3730A3', label:'Transfer saja'  },
-                'kosong':        { bg:'#F7F9F7', bd:'#D2D9D3', fg:'#6F7A71', label:'—'              },
+                'lunas':         { tone: 'ok',     label: 'Lunas'         },
+                'sebagian':      { tone: 'warn',   label: 'Sebagian'      },
+                'belum':         { tone: 'danger', label: 'Belum bayar'   },
+                'transfer-saja': { tone: 'violet', label: 'Transfer saja' },
+                'kosong':        { tone: 'muted',  label: '—'             },
             };
             const DO_STATUS = {
-                'paid':    { bg:'#E1F5EE', bd:'#1D9E75', fg:'#0F6E56', label:'Lunas'    },
-                'partial': { bg:'#FAEEDA', bd:'#EF9F27', fg:'#854F0B', label:'Sebagian' },
-                'unpaid':  { bg:'#FCEBEB', bd:'#E24B4A', fg:'#A32D2D', label:'Belum'    },
+                'paid':    { tone: 'ok',     label: 'Lunas'    },
+                'partial': { tone: 'warn',   label: 'Sebagian' },
+                'unpaid':  { tone: 'danger', label: 'Belum'    },
             };
 
             const esc = s => String(s == null ? '' : s)
@@ -653,10 +517,10 @@
             const bodyEl  = document.getElementById('doModalBody');
             if (!modal) return;
 
-            function statCard(label, value, bg, fg) {
-                return '<div class="dm-stat" style="background:' + bg + '">'
-                     +   '<div class="dm-stat-l" style="color:' + fg + '">' + esc(label) + '</div>'
-                     +   '<div class="dm-stat-v" style="color:' + fg + '">' + esc(value) + '</div>'
+            function statCard(label, value, tone) {
+                return '<div class="dm-stat tone-' + tone + '">'
+                     +   '<div class="dm-stat-l">' + esc(label) + '</div>'
+                     +   '<div class="dm-stat-v">' + esc(value) + '</div>'
                      + '</div>';
             }
 
@@ -667,23 +531,21 @@
 
                 titleEl.textContent = d.outlet + ' — ' + d.dateFmt;
                 badgeEl.textContent = m.label;
-                badgeEl.style.background = m.bg;
-                badgeEl.style.border = '1px solid ' + m.bd;
-                badgeEl.style.color = m.fg;
+                badgeEl.className = 'do-modal-badge tone-' + m.tone;
                 subEl.textContent = d.qty + ' tabung · ' + d.dos.length + ' DO';
 
                 let html = '';
 
                 // ── Ringkasan angka ──
                 html += '<div class="dm-grid2">';
-                html += statCard('Nilai DO', rp(d.nilai), 'var(--surface2)', 'var(--text1)');
-                html += statCard('Sudah dibayar', rp(d.bayar), '#E1F5EE', '#0F6E56');
+                html += statCard('Nilai DO', rp(d.nilai), 'muted');
+                html += statCard('Sudah dibayar', rp(d.bayar), 'ok');
                 html += d.sisa > 0
-                    ? statCard('Harus dibayar (sisa)', rp(d.sisa), '#FCEBEB', '#A32D2D')
-                    : statCard('Harus dibayar (sisa)', '✓ Lunas', '#E1F5EE', '#0F6E56');
+                    ? statCard('Harus dibayar (sisa)', rp(d.sisa), 'danger')
+                    : statCard('Harus dibayar (sisa)', '✓ Lunas', 'ok');
                 html += d.surplus > 0
-                    ? statCard('Surplus transfer', rp(d.surplus), '#EEF2FF', '#4338CA')
-                    : statCard('Surplus transfer', '—', 'var(--surface2)', 'var(--text3)');
+                    ? statCard('Surplus transfer', rp(d.surplus), 'violet')
+                    : statCard('Surplus transfer', '—', 'muted');
                 html += '</div>';
 
                 // ── DO tanggal ini ──
@@ -696,15 +558,15 @@
                         const st = DO_STATUS[r.status] || DO_STATUS.unpaid;
                         html += '<div class="dm-card">'
                              +   '<div class="dm-row">'
-                             +     '<div style="min-width:0">'
+                             +     '<div class="dm-grow">'
                              +       '<div class="dm-name">DO ' + esc(r.qty) + ' tab</div>'
                              +       '<div class="dm-sub">' + esc(r.qty) + ' tab × ' + esc(rp(r.price)) + ' = ' + esc(rp(r.total)) + '</div>'
                              +     '</div>'
-                             +     '<span class="dm-pill" style="background:' + st.bg + ';border:1px solid ' + st.bd + ';color:' + st.fg + '">' + esc(st.label) + '</span>'
+                             +     '<span class="dm-pill tone-' + st.tone + '">' + esc(st.label) + '</span>'
                              +   '</div>'
                              +   '<div class="dm-line">'
-                             +     '<span style="color:#0F6E56">Dibayar: <strong>' + esc(rp(r.paid)) + '</strong></span>'
-                             +     '<span style="color:' + (r.sisa > 0 ? '#A32D2D' : '#0F6E56') + '">Sisa: <strong>' + esc(r.sisa > 0 ? rp(r.sisa) : '✓ Lunas') + '</strong></span>'
+                             +     '<span class="dm-ok">Dibayar: <strong>' + esc(rp(r.paid)) + '</strong></span>'
+                             +     '<span class="' + (r.sisa > 0 ? 'dm-danger' : 'dm-ok') + '">Sisa: <strong>' + esc(r.sisa > 0 ? rp(r.sisa) : '✓ Lunas') + '</strong></span>'
                              +   '</div>';
 
                         if (r.payments.length > 0) {
@@ -713,12 +575,12 @@
                             r.payments.forEach(function (pp) {
                                 html += '<div class="dm-pay-r">'
                                      +    '<span>TF #' + esc(pp.id) + ' · ' + esc(pp.dateFmt) + '</span>'
-                                     +    '<span style="font-weight:600">' + esc(rp(pp.alloc)) + '</span>'
+                                     +    '<span class="dm-strong">' + esc(rp(pp.alloc)) + '</span>'
                                      +  '</div>';
                             });
                             html += '</div>';
                         } else if (r.sisa > 0) {
-                            html += '<div class="dm-pay" style="font-size:10px;color:#A32D2D">'
+                            html += '<div class="dm-pay dm-danger">'
                                  +  '⚠ Belum ada transfer yang melunasi DO ini</div>';
                         }
 
@@ -741,12 +603,12 @@
                         html += '<div class="dm-tf">'
                              +   '<div class="dm-row">'
                              +     '<div>'
-                             +       '<div style="font-size:11px;font-weight:700;color:#3730A3">Transfer #' + esc(t.id) + '</div>'
+                             +       '<div class="dm-tf-title">Transfer #' + esc(t.id) + '</div>'
                              +       '<div class="dm-sub">transfer ' + esc(t.dateFmt) + ' · dialokasikan ke DO ini: ' + esc(rp(t.alloc)) + '</div>'
                              +     '</div>'
-                             +     '<div style="text-align:right">'
+                             +     '<div class="dm-end">'
                              +       (t.surplus > 0
-                                        ? '<div style="font-size:9px;font-weight:700;color:#4338CA">+ surplus ' + esc(rp(t.surplus)) + '</div>'
+                                        ? '<div class="dm-tf-surplus">+ surplus ' + esc(rp(t.surplus)) + '</div>'
                                         : '')
                              +     '</div>'
                              +   '</div>'
@@ -758,12 +620,12 @@
                 // ── Catatan penutup ──
                 if (d.sisa > 0) {
                     const n = d.dos.filter(function (x) { return x.sisa > 0; }).length;
-                    html += '<div class="dm-note" style="background:#FCEBEB;border:1px solid #F2CBC7;color:#A32D2D">'
+                    html += '<div class="dm-note tone-danger">'
                          +   '<strong>Harus dibayar:</strong> ' + esc(rp(d.sisa))
                          +   ' untuk ' + esc(n) + ' DO yang belum lunas</div>';
                 }
                 if (d.surplus > 0) {
-                    html += '<div class="dm-note" style="background:#EEF2FF;border:1px solid #C7D2FE;color:#3730A3">'
+                    html += '<div class="dm-note tone-violet">'
                          +   '<strong>Surplus:</strong> ' + esc(rp(d.surplus))
                          +   ' masuk tabungan (tidak dihitung pengeluaran)</div>';
                 }
