@@ -30,7 +30,8 @@ class DeliveryOrderSummaryExport implements FromCollection, WithHeadings, WithTi
     {
         $data = collect();
         $periods = Period::where('year', $this->year)->orderBy('month')->get();
-        $outlets = Outlet::where('is_active', true)->get();
+        $outlets = Outlet::where('is_active', true)
+            ->orWhereHas('deliveryOrders', fn ($q) => $q->whereIn('period_id', $periods->pluck('id')))->get();
 
         foreach ($outlets as $outlet) {
             $row = [

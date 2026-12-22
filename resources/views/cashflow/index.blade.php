@@ -51,7 +51,7 @@
                     </div>
                     <div>
                         <label class="field-label">Nominal (Rp)</label>
-                        <input type="number" name="amount" min="1" class="field-input" required>
+                        <input type="number" name="amount" min="1" max="100000000" class="field-input" required>
                     </div>
                     <div>
                         <label class="field-label">Keterangan</label>
@@ -108,7 +108,7 @@
                                         </select>
                                     </td>
                                     <td class="u-p-4px_4px">
-                                        <input type="number" :name="'rows['+i+'][amount]'" x-model="row.amount" min="1"
+                                        <input type="number" :name="'rows['+i+'][amount]'" x-model="row.amount" min="1" max="100000000"
                                                class="field-input u-p-6px_8px u-fs-12px u-ta-right" required>
                                     </td>
                                     <td class="u-p-4px_4px">

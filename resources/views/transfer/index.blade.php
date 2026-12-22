@@ -109,7 +109,7 @@
                         </div>
                         <div>
                             <label class="field-label">Nominal Transfer (Rp)</label>
-                            <input type="number" name="amount" min="1" class="field-input" required>
+                            <input type="number" name="amount" min="1" max="100000000" class="field-input" required>
                         </div>
                         <div>
                             <label class="field-label">Biaya Admin (Rp)</label>
@@ -321,7 +321,7 @@
                         </div>
                         <div>
                             <label class="field-label">Nominal Transfer (Rp)</label>
-                            <input type="number" name="amount" x-model="amount" min="1" class="field-input" required>
+                            <input type="number" name="amount" x-model="amount" min="1" max="100000000" class="field-input" required>
                         </div>
                         <div class="u-gc-1_-1 u-fs-11px u-c-info"x-show="doId && Number(amount) > sisa[doId]" x-cloak
                              x-text="'Lebih Rp ' + (Number(amount) - sisa[doId]).toLocaleString('id') + ' akan masuk tabungan'"></div>
@@ -423,7 +423,7 @@
                 </div>
                 <div>
                     <label class="field-label">Nominal (Rp)</label>
-                    <input type="number" name="amount" min="1" class="field-input" value="{{ old('amount') }}" required>
+                    <input type="number" name="amount" min="1" max="100000000" class="field-input" value="{{ old('amount') }}" required>
                 </div>
                 <div>
                     <label class="field-label">Dipakai untuk apa</label>

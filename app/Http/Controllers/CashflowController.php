@@ -9,6 +9,7 @@ use App\Models\Distribution;
 use App\Models\Period;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Collection;
 
 class CashflowController extends Controller
@@ -143,15 +144,15 @@ class CashflowController extends Controller
             'period_id'    => 'required|exists:periods,id',
             'expense_date' => Period::dateRules($request->period_id),
             'category'     => 'required|in:' . implode(',', array_keys(DailyExpense::$categoryLabels)),
-            'amount'       => 'required|integer|min:1',
+            'amount'       => 'required|integer|min:1|max:' . self::MAX_AMOUNT,
             'description'  => 'nullable|string|max:255',
-            'notes'        => 'nullable|string',
+            'notes'        => 'nullable|string|max:1000',
         ]);
 
         $period = Period::findOrFail($validated['period_id']);
         abort_if($period->status === 'closed', 403, 'Periode sudah ditutup.');
 
-        DailyExpense::create($validated);
+        DB::transaction(fn () => DailyExpense::create($validated));
         return back()->with('success', 'Pengeluaran disimpan.');
     }
 
@@ -162,22 +163,24 @@ class CashflowController extends Controller
             'expense_date'       => Period::dateRules($request->period_id),
             'rows'               => 'required|array|min:1',
             'rows.*.category'    => 'required|in:' . implode(',', array_keys(DailyExpense::$categoryLabels)),
-            'rows.*.amount'      => 'required|integer|min:1',
+            'rows.*.amount'      => 'required|integer|min:1|max:' . self::MAX_AMOUNT,
             'rows.*.description' => 'nullable|string|max:255',
         ]);
 
         $period = Period::findOrFail($validated['period_id']);
         abort_if($period->status === 'closed', 403, 'Periode sudah ditutup.');
 
-        foreach ($validated['rows'] as $row) {
-            DailyExpense::create([
-                'period_id'    => $validated['period_id'],
-                'expense_date' => $validated['expense_date'],
-                'category'     => $row['category'],
-                'amount'       => $row['amount'],
-                'description'  => $row['description'] ?? null,
-            ]);
-        }
+        DB::transaction(function () use ($validated) {
+            foreach ($validated['rows'] as $row) {
+                DailyExpense::create([
+                    'period_id'    => $validated['period_id'],
+                    'expense_date' => $validated['expense_date'],
+                    'category'     => $row['category'],
+                    'amount'       => $row['amount'],
+                    'description'  => $row['description'] ?? null,
+                ]);
+            }
+        });
 
         return redirect()
             ->route('cashflow.index', ['period_id' => $validated['period_id']])
@@ -189,19 +192,19 @@ class CashflowController extends Controller
         $validated = $request->validate([
             'expense_date' => Period::dateRules($expense->period_id),
             'category'     => 'required|in:' . implode(',', array_keys(DailyExpense::$categoryLabels)),
-            'amount'       => 'required|integer|min:1',
+            'amount'       => 'required|integer|min:1|max:' . self::MAX_AMOUNT,
             'description'  => 'nullable|string|max:255',
-            'notes'        => 'nullable|string',
+            'notes'        => 'nullable|string|max:1000',
         ]);
 
-        $expense->update($validated);
+        DB::transaction(fn () => $expense->update($validated));
         return back()->with('success', 'Pengeluaran diupdate.');
     }
 
     public function destroy(DailyExpense $expense)
     {
         $periodId = $expense->period_id;
-        $expense->delete();
+        DB::transaction(fn () => $expense->delete());
         return redirect()->route('cashflow.index', ['period_id' => $periodId])
             ->with('success', 'Pengeluaran dihapus.');
     }

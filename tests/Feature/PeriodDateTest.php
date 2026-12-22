@@ -75,11 +75,11 @@ class PeriodDateTest extends TestCase
         $dist = $this->period->distributions()->create(['courier_id' => 1, 'customer_id' => 1, 'dist_date' => '2026-05-02', 'qty' => 1, 'price_per_unit' => 18000]);
         $expense = $this->period->dailyExpenses()->create(['expense_date' => '2026-05-02', 'category' => 'bensin', 'amount' => 1000]);
 
-        $this->put("/do/$do->id", ['do_date' => '2026-06-01', 'qty' => 2, 'price_per_unit' => 16000])->assertSessionHasErrors('do_date');
-        $this->put("/distributions/$dist->id", ['dist_date' => '2026-06-01', 'qty' => 2, 'price_per_unit' => 18000, 'payment_status' => 'paid'])->assertSessionHasErrors('dist_date');
+        $this->put("/do/$do->id", ['outlet_id' => 1, 'do_date' => '2026-06-01', 'qty' => 2, 'price_per_unit' => 16000])->assertSessionHasErrors('do_date');
+        $this->put("/distributions/$dist->id", ['courier_id' => 1, 'customer_id' => 1, 'dist_date' => '2026-06-01', 'qty' => 2, 'price_per_unit' => 18000, 'payment_status' => 'paid'])->assertSessionHasErrors('dist_date');
         $this->put("/cashflow/$expense->id", ['expense_date' => '2026-06-01', 'category' => 'bensin', 'amount' => 2])->assertSessionHasErrors('expense_date');
 
-        $this->put("/do/$carry->id", ['do_date' => '2026-04-30', 'qty' => 2, 'price_per_unit' => 16000, 'notes' => 'Carry-over piutang'])->assertSessionHasNoErrors();
+        $this->put("/do/$carry->id", ['outlet_id' => 1, 'do_date' => '2026-04-30', 'qty' => 2, 'price_per_unit' => 16000, 'notes' => 'Carry-over piutang'])->assertSessionHasNoErrors();
         $this->assertSame(2, $carry->fresh()->qty);
     }
 

@@ -77,7 +77,7 @@
                         </div>
                         <div>
                             <label class="field-label">Nominal (Rp)</label>
-                            <input type="number" name="amount" min="1" class="field-input" required>
+                            <input type="number" name="amount" min="1" max="100000000" class="field-input" required>
                         </div>
                         <div>
                             <label class="field-label">Keterangan</label>

@@ -12,6 +12,8 @@ use App\Models\Distribution;
 use App\Models\Period;
 use App\Models\Saving;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Collection;
 
 class DistributionController extends Controller
@@ -31,7 +33,10 @@ class DistributionController extends Controller
             ->orderBy('customer_id')
             ->get();
 
-        $customers   = Customer::where('is_active', true)->orderBy('name')->get();
+        // Yang nonaktif tetap tampil jika punya data di periode ini
+        $customers   = Customer::where('is_active', true)
+            ->orWhereHas('distributions', fn ($q) => $q->where('period_id', $period->id))
+            ->orderBy('name')->get();
         $couriers    = Courier::where('is_active', true)->get();
         $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $period->month, $period->year);
         $totalDoQty  = $this->getTotalDoQty($period);
@@ -218,11 +223,11 @@ class DistributionController extends Controller
             'courier_id'     => 'required|exists:couriers,id',
             'customer_id'    => 'required|exists:customers,id',
             'dist_date'      => Period::dateRules($request->period_id),
-            'qty'            => 'required|integer|min:1',
+            'qty'            => 'required|integer|min:1|max:' . self::MAX_QTY,
             'price_per_unit' => 'required|integer|min:0|max:25000',
             'payment_status' => 'required|in:paid,deferred,partial',
-            'paid_amount'    => 'nullable|integer|min:0',
-            'notes'          => 'nullable|string',
+            'paid_amount'    => 'nullable|integer|min:0|max:' . self::MAX_AMOUNT,
+            'notes'          => 'nullable|string|max:1000',
         ]);
 
         $this->guardClosedPeriod($data['period_id']);
@@ -231,7 +236,7 @@ class DistributionController extends Controller
             $data['payment_status'], $data['qty'], $data['price_per_unit'], $data['paid_amount'] ?? 0
         );
 
-        Distribution::create($data);
+        DB::transaction(fn () => Distribution::create($data));
 
         return redirect()
             ->route('distributions.index', ['period_id' => $data['period_id']])
@@ -246,29 +251,31 @@ class DistributionController extends Controller
             'dist_date'             => Period::dateRules($request->period_id),
             'rows'                  => 'required|array|min:1',
             'rows.*.customer_id'    => 'required|exists:customers,id',
-            'rows.*.qty'            => 'required|integer|min:1',
-            'rows.*.price_per_unit' => 'required|integer|min:10000',
+            'rows.*.qty'            => 'required|integer|min:1|max:' . self::MAX_QTY,
+            'rows.*.price_per_unit' => 'required|integer|min:10000|max:25000',
             'rows.*.payment_status' => 'required|in:paid,deferred,partial',
-            'rows.*.paid_amount'    => 'nullable|integer|min:0',
+            'rows.*.paid_amount'    => 'nullable|integer|min:0|max:' . self::MAX_AMOUNT,
         ]);
 
         $this->guardClosedPeriod($data['period_id']);
 
-        foreach ($data['rows'] as $row) {
-            Distribution::create([
-                'period_id'      => $data['period_id'],
-                'courier_id'     => $data['courier_id'],
-                'customer_id'    => $row['customer_id'],
-                'dist_date'      => $data['dist_date'],
-                'qty'            => $row['qty'],
-                'price_per_unit' => $row['price_per_unit'],
-                'payment_status' => $row['payment_status'],
-                'paid_amount'    => $this->resolvePaidAmount(
-                    $row['payment_status'], $row['qty'], $row['price_per_unit'], $row['paid_amount'] ?? 0
-                ),
-                'notes'          => $row['notes'] ?? null,
-            ]);
-        }
+        DB::transaction(function () use ($data) {
+            foreach ($data['rows'] as $row) {
+                Distribution::create([
+                    'period_id'      => $data['period_id'],
+                    'courier_id'     => $data['courier_id'],
+                    'customer_id'    => $row['customer_id'],
+                    'dist_date'      => $data['dist_date'],
+                    'qty'            => $row['qty'],
+                    'price_per_unit' => $row['price_per_unit'],
+                    'payment_status' => $row['payment_status'],
+                    'paid_amount'    => $this->resolvePaidAmount(
+                        $row['payment_status'], $row['qty'], $row['price_per_unit'], $row['paid_amount'] ?? 0
+                    ),
+                    'notes'          => $row['notes'] ?? null,
+                ]);
+            }
+        });
 
         return redirect()
             ->route('distributions.index', ['period_id' => $data['period_id']])
@@ -277,8 +284,9 @@ class DistributionController extends Controller
 
     public function edit(Distribution $distribution)
     {
-        $customers = Customer::where('is_active', true)->orderBy('name')->get();
-        $couriers  = Courier::where('is_active', true)->get();
+        // Pelanggan dan kurir distribusi ini harus tetap ada di pilihan walau sudah nonaktif
+        $customers = Customer::where('is_active', true)->orWhere('id', $distribution->customer_id)->orderBy('name')->get();
+        $couriers  = Courier::where('is_active', true)->orWhere('id', $distribution->courier_id)->get();
 
         return view('distributions.edit', compact('distribution', 'customers', 'couriers'));
     }
@@ -286,19 +294,26 @@ class DistributionController extends Controller
     public function update(Request $request, Distribution $distribution)
     {
         $data = $request->validate([
+            'courier_id'     => 'required|exists:couriers,id',
+            'customer_id'    => 'required|exists:customers,id',
             'dist_date'      => Period::dateRules($distribution->period_id),
-            'qty'            => 'required|integer|min:1',
-            'price_per_unit' => 'required|integer|min:0',
+            'qty'            => 'required|integer|min:1|max:' . self::MAX_QTY,
+            'price_per_unit' => 'required|integer|min:0|max:25000',
             'payment_status' => 'required|in:paid,deferred,partial',
-            'paid_amount'    => 'nullable|integer|min:0',
-            'notes'          => 'nullable|string',
+            'paid_amount'    => 'nullable|integer|min:0|max:' . self::MAX_AMOUNT,
+            'notes'          => 'nullable|string|max:1000',
         ]);
 
         $data['paid_amount'] = $this->resolvePaidAmount(
             $data['payment_status'], $data['qty'], $data['price_per_unit'], $data['paid_amount'] ?? 0
         );
 
-        $distribution->update($data);
+        // Kelebihan bayar adalah pelunasan utang lama, jangan hilang saat catatan Lunas diedit
+        if ($data['payment_status'] === 'paid') {
+            $data['paid_amount'] += max(0, $distribution->paid_amount - $distribution->totalValue());
+        }
+
+        DB::transaction(fn () => $distribution->update($data));
 
         return redirect()
             ->route('distributions.index', ['period_id' => $distribution->period_id])
@@ -308,7 +323,7 @@ class DistributionController extends Controller
     public function destroy(Distribution $distribution)
     {
         $periodId = $distribution->period_id;
-        $distribution->delete();
+        DB::transaction(fn () => $distribution->delete());
 
         return redirect()
             ->route('distributions.index', ['period_id' => $periodId])
@@ -319,11 +334,22 @@ class DistributionController extends Controller
     {
         $request->validate(['paid_amount' => 'required|integer|min:1']);
 
-        $total   = $distribution->qty * $distribution->price_per_unit;
-        $newPaid = min($distribution->paid_amount + $request->paid_amount, $total);
-        $status  = $newPaid >= $total ? 'paid' : 'partial';
+        DB::transaction(function () use ($request, $distribution) {
+            // Kunci dulu supaya dua pembayaran bersamaan tidak saling menimpa
+            $distribution = Distribution::lockForUpdate()->findOrFail($distribution->id);
+            $sisa = $distribution->remainingAmount();
 
-        $distribution->update(['paid_amount' => $newPaid, 'payment_status' => $status]);
+            if ($request->paid_amount > $sisa) {
+                throw ValidationException::withMessages([
+                    'paid_amount' => 'Nominal melebihi sisa tagihan Rp ' . number_format($sisa, 0, ',', '.') . '.',
+                ]);
+            }
+
+            $distribution->update([
+                'paid_amount'    => $distribution->paid_amount + $request->paid_amount,
+                'payment_status' => (int) $request->paid_amount === $sisa ? 'paid' : 'partial',
+            ]);
+        });
 
         return back()->with('success', 'Setoran dicatat.');
     }

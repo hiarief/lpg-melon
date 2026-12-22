@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Period;
 use App\Models\Saving;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 
 class SavingController extends Controller
@@ -55,21 +56,21 @@ class SavingController extends Controller
             'period_id' => 'required|exists:periods,id',
             'entry_date' => Period::dateRules($request->period_id),
             'type' => 'required|in:in,out',
-            'amount' => 'required|integer|min:1',
+            'amount' => 'required|integer|min:1|max:' . self::MAX_AMOUNT,
             'description' => 'nullable|string|max:255',
         ]);
 
         $period = Period::findOrFail($request->period_id);
         abort_if($period->status === 'closed', 422, 'Periode sudah ditutup.');
 
-        Saving::create([
+        DB::transaction(fn () => Saving::create([
             'period_id' => $request->period_id,
             'account_transfer_id' => null, // manual entry
             'entry_date' => $request->entry_date,
             'type' => $request->type,
             'amount' => $request->amount,
             'description' => $request->description,
-        ]);
+        ]));
 
         return back()->with('success', 'Tabungan disimpan.');
     }
@@ -82,7 +83,7 @@ class SavingController extends Controller
         }
 
         $periodId = $saving->period_id;
-        $saving->delete();
+        DB::transaction(fn () => $saving->delete());
         return redirect()
             ->route('savings.index', ['period_id' => $periodId])
             ->with('success', 'Tabungan dihapus.');

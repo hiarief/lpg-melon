@@ -101,7 +101,7 @@
                                     <select :name="'rows['+i+'][customer_id]'" x-model="row.customer_id"
                                             class="field-select field-sm" required>
                                         <option value="">-- Customer --</option>
-                                        @foreach($customers as $c)
+                                        @foreach($customers->where('is_active', true) as $c)
                                             <option value="{{ $c->id }}">
                                                 {{ $c->name }}{{ $c->type === 'contract' ? ' ★' : '' }}
                                             </option>
@@ -109,11 +109,11 @@
                                     </select>
                                 </td>
                                 <td class="text-center">
-                                    <input type="number" :name="'rows['+i+'][qty]'" x-model="row.qty" min="1"
+                                    <input type="number" :name="'rows['+i+'][qty]'" x-model="row.qty" min="1" max="1000"
                                         class="field-input field-sm text-center" required>
                                 </td>
                                 <td>
-                                    <input type="number" :name="'rows['+i+'][price_per_unit]'" x-model="row.price_per_unit" min="10000"
+                                    <input type="number" :name="'rows['+i+'][price_per_unit]'" x-model="row.price_per_unit" min="10000" max="25000"
                                         class="field-input field-sm text-center">
                                 </td>
                                 <td>

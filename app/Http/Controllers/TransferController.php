@@ -62,19 +62,19 @@ class TransferController extends Controller
             'period_id'    => 'required|exists:periods,id',
             'courier_id'   => 'required|exists:couriers,id',
             'deposit_date' => Period::dateRules($request->period_id),
-            'amount'       => 'required|integer|min:1',
-            'admin_fee'    => 'nullable|integer|min:0',
+            'amount'       => 'required|integer|min:1|max:' . self::MAX_AMOUNT,
+            'admin_fee'    => 'nullable|integer|min:0|max:1000000',
             'reference_no' => 'nullable|string|max:100',
-            'notes'        => 'nullable|string',
+            'notes'        => 'nullable|string|max:1000',
         ]);
 
         $period = Period::findOrFail($data['period_id']);
         abort_if($period->status === 'closed', 422, 'Periode sudah ditutup.');
 
-        CourierDeposit::create([
+        DB::transaction(fn () => CourierDeposit::create([
             ...$data,
             'admin_fee' => (int) ($data['admin_fee'] ?? 0),
-        ]);
+        ]));
 
         return back()->with('success', 'Setoran kurir disimpan.');
     }
@@ -84,22 +84,25 @@ class TransferController extends Controller
         $data = $request->validate([
             'period_id'                    => 'required|exists:periods,id',
             'transfer_date'                => Period::dateRules($request->period_id),
-            'amount'                       => 'required|integer|min:1',
-            'notes'                        => 'nullable|string',
+            'amount'                       => 'required|integer|min:1|max:' . self::MAX_AMOUNT,
+            'notes'                        => 'nullable|string|max:200', // ikut masuk keterangan tabungan
             'alloc_mode'                   => 'required|in:auto,manual',
-            'do_allocations'               => 'nullable|array',
-            'do_allocations.*.do_id'       => 'required_if:alloc_mode,manual|exists:delivery_orders,id',
-            'do_allocations.*.amount'      => 'required_if:alloc_mode,manual|integer|min:1',
+            'do_allocations'               => 'required_if:alloc_mode,manual|array',
+            'do_allocations.*.do_id'       => 'required_if:alloc_mode,manual|distinct|exists:delivery_orders,id',
+            'do_allocations.*.amount'      => 'required_if:alloc_mode,manual|integer|min:1|max:' . self::MAX_AMOUNT,
         ]);
 
         $period = Period::findOrFail($data['period_id']);
         abort_if($period->status === 'closed', 422, 'Periode sudah ditutup.');
 
-        if ($data['alloc_mode'] === 'manual') {
-            DeliveryOrder::validateAllocations($data['do_allocations'] ?? [], (int) $data['amount'], $period);
-        }
-
         DB::transaction(function () use ($data) {
+            // Kunci periodenya supaya dua transfer bersamaan tidak membayar DO yang sama
+            $period = Period::lockForUpdate()->findOrFail($data['period_id']);
+
+            if ($data['alloc_mode'] === 'manual') {
+                DeliveryOrder::validateAllocations($data['do_allocations'], (int) $data['amount'], $period);
+            }
+
             $transfer = AccountTransfer::create([
                 'period_id'        => $data['period_id'],
                 'transfer_date'    => $data['transfer_date'],
@@ -138,11 +141,11 @@ class TransferController extends Controller
 
         $data = $request->validate([
             'withdrawal_date' => Period::dateRules($period->id),
-            'amount'          => 'required|integer|min:1',
+            'amount'          => 'required|integer|min:1|max:' . self::MAX_AMOUNT,
             'notes'           => 'required|string|max:255',
         ]);
 
-        $period->penampungWithdrawals()->create($data);
+        DB::transaction(fn () => $period->penampungWithdrawals()->create($data));
 
         return back()->with('success', 'Pemakaian penampung dicatat.');
     }
@@ -150,7 +153,7 @@ class TransferController extends Controller
     public function destroyWithdrawal(PenampungWithdrawal $withdrawal)
     {
         abort_if($withdrawal->period->status === 'closed', 403, 'Periode sudah ditutup.');
-        $withdrawal->delete();
+        DB::transaction(fn () => $withdrawal->delete());
 
         return back()->with('success', 'Catatan pemakaian penampung dihapus.');
     }
@@ -158,7 +161,7 @@ class TransferController extends Controller
     public function destroyDeposit(CourierDeposit $deposit)
     {
         $periodId = $deposit->period_id;
-        $deposit->delete();
+        DB::transaction(fn () => $deposit->delete());
 
         return redirect()->route('transfer.index', ['period_id' => $periodId])
             ->with('success', 'Setoran dihapus.');

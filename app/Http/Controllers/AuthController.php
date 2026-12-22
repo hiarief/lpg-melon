@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -23,8 +24,8 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $request->validate([
-            'username' => 'required|string',
-            'password' => 'required|string',
+            'username' => 'required|string|max:255',
+            'password' => 'required|string|max:255',
         ]);
 
         // Maksimal 5 kali gagal per menit untuk tiap username dari alamat yang sama
@@ -69,7 +70,7 @@ class AuthController extends Controller
     {
         $request->validate([
             'current_password' => 'required|string',
-            'new_password' => 'required|string|min:6|confirmed',
+            'new_password' => 'required|string|min:6|max:72|confirmed',
         ]);
 
         $user = Auth::user();
@@ -78,7 +79,7 @@ class AuthController extends Controller
             return back()->withErrors(['current_password' => 'Password saat ini salah.']);
         }
 
-        $user->update(['password' => Hash::make($request->new_password)]);
+        DB::transaction(fn () => $user->update(['password' => Hash::make($request->new_password)]));
 
         return back()->with('success', 'Password berhasil diubah.');
     }

@@ -9,6 +9,8 @@ use App\Models\Outlet;
 use App\Models\AccountTransfer;
 use App\Models\OutletContractPayment;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 
 class DeliveryOrderController extends Controller
@@ -31,7 +33,9 @@ class DeliveryOrderController extends Controller
     {
         $period  = Period::resolve($request->period_id);
         $periods = Period::orderByDesc('year')->orderByDesc('month')->get();
-        $outlets = Outlet::where('is_active', true)->get();
+        // Yang nonaktif tetap tampil jika punya data di periode ini
+        $outlets = Outlet::where('is_active', true)
+            ->orWhereHas('deliveryOrders', fn ($q) => $q->where('period_id', $period->id))->get();
 
         // DO murni bulan ini (exclude carry-over)
         $dos = DeliveryOrder::with(['outlet', 'transfers'])
@@ -211,9 +215,10 @@ class DeliveryOrderController extends Controller
             'period_id'      => 'required|exists:periods,id',
             'outlet_id'      => 'required|exists:outlets,id',
             'do_date'        => Period::dateRules($request->period_id),
-            'qty'            => 'required|integer|min:1',
-            'price_per_unit' => 'required|integer|min:1000',
-            'notes'          => 'nullable|string',
+            'qty'            => 'required|integer|min:1|max:' . self::MAX_QTY,
+            'price_per_unit' => 'required|integer|min:1000|max:100000',
+            // Tulisan ini penanda utang bulan lalu, hanya dibuat dari form periode
+            'notes'          => ['nullable', 'string', 'max:1000', 'not_regex:/carry-over/i'],
         ]);
 
         $period = Period::findOrFail($request->period_id);
@@ -222,16 +227,18 @@ class DeliveryOrderController extends Controller
             return back()->with('error', 'Periode sudah ditutup.');
         }
 
-        DeliveryOrder::create(
-            $request->only('period_id', 'outlet_id', 'do_date', 'qty', 'price_per_unit', 'notes')
-            + ['payment_status' => 'unpaid', 'paid_amount' => 0]
-        );
+        DB::transaction(function () use ($request, $period) {
+            DeliveryOrder::create(
+                $request->only('period_id', 'outlet_id', 'do_date', 'qty', 'price_per_unit', 'notes')
+                + ['payment_status' => 'unpaid', 'paid_amount' => 0]
+            );
 
-        $outlet = Outlet::find($request->outlet_id);
+            $outlet = Outlet::find($request->outlet_id);
 
-        if ($outlet->contract_type === 'per_do') {
-            $this->recalcContractPayment($period, $outlet);
-        }
+            if ($outlet->contract_type === 'per_do') {
+                $this->recalcContractPayment($period, $outlet);
+            }
+        });
 
         return redirect()
             ->route('do.index', ['period_id' => $request->period_id])
@@ -244,27 +251,42 @@ class DeliveryOrderController extends Controller
 
     public function edit(DeliveryOrder $do)
     {
-        $outlets = Outlet::where('is_active', true)->get();
+        // Pangkalan DO ini harus tetap ada di pilihan walau sudah nonaktif
+        $outlets = Outlet::where('is_active', true)->orWhere('id', $do->outlet_id)->get();
 
         return view('do.edit', compact('do', 'outlets'));
     }
 
     public function update(Request $request, DeliveryOrder $do)
     {
+        $isCarryOver = str_contains($do->notes ?? '', 'Carry-over');
+
         $request->validate([
+            'outlet_id'      => 'required|exists:outlets,id',
             // DO carry-over memang bertanggal akhir bulan sebelumnya
-            'do_date'        => str_contains($do->notes ?? '', 'Carry-over') ? 'required|date' : Period::dateRules($do->period_id),
-            'qty'            => 'required|integer|min:1',
-            'price_per_unit' => 'required|integer|min:1000',
-            'notes'          => 'nullable|string',
-        ]);
+            'do_date'        => $isCarryOver ? 'required|date' : Period::dateRules($do->period_id),
+            'qty'            => 'required|integer|min:1|max:' . self::MAX_QTY,
+            'price_per_unit' => 'required|integer|min:1000|max:100000',
+            'notes'          => ['nullable', 'string', 'max:1000', $isCarryOver ? 'regex:/Carry-over/' : 'not_regex:/carry-over/i'],
+        ], ['notes.regex' => 'Tulisan "Carry-over" di catatan jangan dihapus, itu penanda utang bulan lalu.']);
 
-        $do->update($request->only('do_date', 'qty', 'price_per_unit', 'notes'));
-        $do->recalcPayment();
-
-        if ($do->outlet->contract_type === 'per_do') {
-            $this->recalcContractPayment($do->period, $do->outlet);
+        if ($request->qty * $request->price_per_unit < $do->paid_amount) {
+            throw ValidationException::withMessages([
+                'qty' => 'Nilai DO lebih kecil dari yang sudah dibayar (Rp ' . number_format($do->paid_amount, 0, ',', '.') . '). Hapus transfernya dulu.',
+            ]);
         }
+
+        DB::transaction(function () use ($request, $do) {
+            $outletIds = [$do->outlet_id, $request->outlet_id];
+
+            $do->update($request->only('outlet_id', 'do_date', 'qty', 'price_per_unit', 'notes'));
+            $do->recalcPayment();
+
+            // Jika pangkalannya diganti, kontrak pangkalan lama dan baru dihitung ulang
+            foreach (Outlet::whereIn('id', $outletIds)->where('contract_type', 'per_do')->get() as $outlet) {
+                $this->recalcContractPayment($do->period, $outlet);
+            }
+        });
 
         return redirect()
             ->route('do.index', ['period_id' => $do->period_id])
@@ -285,11 +307,13 @@ class DeliveryOrderController extends Controller
             return back()->with('error', 'DO ini sudah dibayar lewat transfer. Hapus transfernya dulu.');
         }
 
-        $do->delete();
+        DB::transaction(function () use ($do, $period, $outlet) {
+            $do->delete();
 
-        if ($outlet->contract_type === 'per_do') {
-            $this->recalcContractPayment($period, $outlet);
-        }
+            if ($outlet->contract_type === 'per_do') {
+                $this->recalcContractPayment($period, $outlet);
+            }
+        });
 
         return redirect()
             ->route('do.index', ['period_id' => $periodId])

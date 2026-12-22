@@ -37,7 +37,8 @@ class DeliveryOrderPeriodExport implements FromArray, WithTitle, WithStyles, Wit
             : Period::where('year', $this->year)->orderBy('month')->get();
 
         foreach ($periods as $period) {
-            $outlets = Outlet::where('is_active', true)->get();
+            $outlets = Outlet::where('is_active', true)
+                ->orWhereHas('deliveryOrders', fn ($q) => $q->where('period_id', $period->id))->get();
             $dos = DeliveryOrder::with(['outlet', 'transfers'])
                 ->where('period_id', $period->id)
                 ->orderBy('do_date')

@@ -226,5 +226,23 @@
     </div>
 </div>
 @stack('scripts')
+{{-- Cegah data tercatat dua kali: form POST hanya terkirim sekali walau tombolnya diklik berulang --}}
+<script>
+document.addEventListener('submit', function (e) {
+    const form = e.target;
+    if (e.defaultPrevented || form.method !== 'post') return;
+    if (form.dataset.sent) { e.preventDefault(); return; }
+    form.dataset.sent = '1';
+    setTimeout(() => form.querySelectorAll('[type=submit]').forEach(b => b.disabled = true));
+});
+// Halaman yang dibuka lagi lewat tombol Kembali harus bisa dikirim ulang
+window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    document.querySelectorAll('form[data-sent]').forEach(form => {
+        delete form.dataset.sent;
+        form.querySelectorAll('[type=submit]').forEach(b => b.disabled = false);
+    });
+});
+</script>
 </body>
 </html>

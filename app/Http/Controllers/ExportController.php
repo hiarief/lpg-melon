@@ -189,7 +189,8 @@ class ExportController extends Controller
         $ws->getStyle("A$r")->getFont()->setBold(true)->setSize(11)->getColor()->setARGB('FFD35400');
         $r++;
 
-        $outlets = Outlet::where('is_active', true)->get();
+        $outlets = Outlet::where('is_active', true)
+            ->orWhereHas('deliveryOrders', fn ($q) => $q->where('period_id', $period->id))->get();
         $doByOutlet = DeliveryOrder::where('period_id', $period->id)
             ->where(fn($q) => $q->whereNull('notes')->orWhere('notes','not like','%Carry-over%'))
             ->selectRaw('outlet_id, SUM(qty) as total')->groupBy('outlet_id')
@@ -761,7 +762,8 @@ class ExportController extends Controller
         $this->styleHeader($ws, "A$r:G$r");
         $r++;
 
-        $couriers = Courier::where('is_active', true)->get();
+        $couriers = Courier::where('is_active', true)
+            ->orWhereHas('distributions', fn ($q) => $q->where('period_id', $period->id))->get();
         foreach ($couriers as $i => $c) {
             $qty  = Distribution::where('period_id', $period->id)->where('courier_id', $c->id)->sum('qty');
             $wage = $qty * $c->wage_per_unit;

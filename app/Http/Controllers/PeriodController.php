@@ -7,6 +7,8 @@ use App\Models\Outlet;
 use App\Models\OutletContractPayment;
 use App\Models\DeliveryOrder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Carbon\Carbon;
 
 class PeriodController extends Controller
@@ -67,17 +69,17 @@ class PeriodController extends Controller
 
         $request->validate([
             'year'                  => 'required|integer|min:2020|max:2100',
-            'month'                 => 'required|integer|min:1|max:12',
+            'month'                 => ['required', 'integer', 'min:1', 'max:12', Rule::unique('periods')->where('year', $request->year)],
             'cost_price'            => 'required|integer|min:1000|max:100000',
-            'opening_stock'         => 'required|integer|min:0',
-            'opening_cash'          => 'required|integer',
-            'opening_penampung'     => 'required|integer',
-            'opening_surplus'       => 'nullable|integer|min:0',
+            'opening_stock'         => 'required|integer|min:0|max:100000',
+            'opening_cash'          => 'required|integer|between:-' . self::MAX_AMOUNT . ',' . self::MAX_AMOUNT,
+            'opening_penampung'     => 'required|integer|between:-' . self::MAX_AMOUNT . ',' . self::MAX_AMOUNT,
+            'opening_surplus'       => 'nullable|integer|min:0|max:' . self::MAX_AMOUNT,
             'carryover'             => 'nullable|array',
             'carryover.*.outlet_id'     => 'required_with:carryover|exists:outlets,id',
-            'carryover.*.qty'           => 'required_with:carryover|integer|min:1',
-            'carryover.*.price_per_unit'=> 'required_with:carryover|integer|min:1000',
-        ]);
+            'carryover.*.qty'           => 'required_with:carryover|integer|min:1|max:' . self::MAX_QTY,
+            'carryover.*.price_per_unit'=> 'required_with:carryover|integer|min:1000|max:100000',
+        ], ['month.unique' => 'Periode bulan itu sudah ada.']);
 
         $monthNames = [
             1=>'Januari',2=>'Februari',3=>'Maret',4=>'April',5=>'Mei',6=>'Juni',
@@ -88,43 +90,47 @@ class PeriodController extends Controller
         $carryovers = collect($request->carryover ?? [])->filter(fn($r) => !empty($r['outlet_id']) && $r['qty'] > 0);
         $carryoverQty = $carryovers->sum('qty');
 
-        $period = Period::create([
-            'year'                  => $request->year,
-            'month'                 => $request->month,
-            'label'                 => $monthNames[$request->month] . ' ' . $request->year,
-            'status'                => 'open',
-            'cost_price'            => $request->cost_price,
-            'opening_stock'         => $request->opening_stock,
-            'opening_cash'          => $request->opening_cash,
-            'opening_penampung'     => $request->opening_penampung,
-            'opening_surplus'       => $request->opening_surplus ?? 0,
-            'opening_do_unpaid_qty' => $carryoverQty,
-        ]);
-
-        // Buat DO carry-over sebagai record nyata agar bisa dialokasikan di Transfer
-        // Tanggal DO = hari terakhir bulan sebelumnya
-        $lastDayPrevMonth = Carbon::create($request->year, $request->month, 1)->subDay()->format('Y-m-d');
-
-        foreach ($carryovers as $row) {
-            DeliveryOrder::create([
-                'period_id'      => $period->id,
-                'outlet_id'      => $row['outlet_id'],
-                'do_date'        => $lastDayPrevMonth,
-                'qty'            => $row['qty'],
-                'price_per_unit' => $row['price_per_unit'],
-                'payment_status' => 'unpaid',
-                'paid_amount'    => 0,
-                'notes'          => 'Carry-over piutang DO dari bulan sebelumnya',
+        $period = DB::transaction(function () use ($request, $monthNames, $carryovers, $carryoverQty) {
+            $period = Period::create([
+                'year'                  => $request->year,
+                'month'                 => $request->month,
+                'label'                 => $monthNames[$request->month] . ' ' . $request->year,
+                'status'                => 'open',
+                'cost_price'            => $request->cost_price,
+                'opening_stock'         => $request->opening_stock,
+                'opening_cash'          => $request->opening_cash,
+                'opening_penampung'     => $request->opening_penampung,
+                'opening_surplus'       => $request->opening_surplus ?? 0,
+                'opening_do_unpaid_qty' => $carryoverQty,
             ]);
-        }
 
-        // Auto-generate contract payment records
-        foreach (Outlet::where('contract_type', '!=', 'none')->where('is_active', true)->get() as $outlet) {
-            OutletContractPayment::firstOrCreate(
-                ['period_id' => $period->id, 'outlet_id' => $outlet->id],
-                ['calculated_amount' => 0, 'paid_amount' => 0, 'status' => 'unpaid']
-            );
-        }
+            // Buat DO carry-over sebagai record nyata agar bisa dialokasikan di Transfer
+            // Tanggal DO = hari terakhir bulan sebelumnya
+            $lastDayPrevMonth = Carbon::create($request->year, $request->month, 1)->subDay()->format('Y-m-d');
+
+            foreach ($carryovers as $row) {
+                DeliveryOrder::create([
+                    'period_id'      => $period->id,
+                    'outlet_id'      => $row['outlet_id'],
+                    'do_date'        => $lastDayPrevMonth,
+                    'qty'            => $row['qty'],
+                    'price_per_unit' => $row['price_per_unit'],
+                    'payment_status' => 'unpaid',
+                    'paid_amount'    => 0,
+                    'notes'          => 'Carry-over piutang DO dari bulan sebelumnya',
+                ]);
+            }
+
+            // Auto-generate contract payment records
+            foreach (Outlet::where('contract_type', '!=', 'none')->where('is_active', true)->get() as $outlet) {
+                OutletContractPayment::firstOrCreate(
+                    ['period_id' => $period->id, 'outlet_id' => $outlet->id],
+                    ['calculated_amount' => 0, 'paid_amount' => 0, 'status' => 'unpaid']
+                );
+            }
+
+            return $period;
+        });
 
         return redirect()->route('periods.show', $period)
             ->with('success', "Periode {$period->label} berhasil dibuat."
@@ -184,49 +190,51 @@ class PeriodController extends Controller
 
         $request->validate([
             'cost_price'            => 'required|integer|min:1000|max:100000',
-            'opening_stock'         => 'required|integer|min:0',
-            'opening_cash'          => 'required|integer',
-            'opening_penampung'     => 'required|integer',
-            'opening_surplus'       => 'nullable|integer|min:0',
+            'opening_stock'         => 'required|integer|min:0|max:100000',
+            'opening_cash'          => 'required|integer|between:-' . self::MAX_AMOUNT . ',' . self::MAX_AMOUNT,
+            'opening_penampung'     => 'required|integer|between:-' . self::MAX_AMOUNT . ',' . self::MAX_AMOUNT,
+            'opening_surplus'       => 'nullable|integer|min:0|max:' . self::MAX_AMOUNT,
             'carryover'             => 'nullable|array',
             'carryover.*.outlet_id'      => 'required_with:carryover|exists:outlets,id',
-            'carryover.*.qty'            => 'required_with:carryover|integer|min:1',
-            'carryover.*.price_per_unit' => 'required_with:carryover|integer|min:1000',
+            'carryover.*.qty'            => 'required_with:carryover|integer|min:1|max:' . self::MAX_QTY,
+            'carryover.*.price_per_unit' => 'required_with:carryover|integer|min:1000|max:100000',
         ]);
 
-        // Update saldo awal
-        $period->update($request->only(
-            'cost_price', 'opening_stock', 'opening_cash',
-            'opening_penampung'
-        ) + ['opening_surplus' => $request->opening_surplus ?? 0]);
-
-        // Tambahkan carry-over DO baru (jika ada)
         $carryovers = collect($request->carryover ?? [])
             ->filter(fn($r) => !empty($r['outlet_id']) && ($r['qty'] ?? 0) > 0);
 
-        if ($carryovers->isNotEmpty()) {
-            $lastDayPrevMonth = \Carbon\Carbon::create($period->year, $period->month, 1)
-                ->subDay()->format('Y-m-d');
+        DB::transaction(function () use ($request, $period, $carryovers) {
+            // Update saldo awal
+            $period->update($request->only(
+                'cost_price', 'opening_stock', 'opening_cash',
+                'opening_penampung'
+            ) + ['opening_surplus' => $request->opening_surplus ?? 0]);
 
-            foreach ($carryovers as $row) {
-                DeliveryOrder::create([
-                    'period_id'      => $period->id,
-                    'outlet_id'      => $row['outlet_id'],
-                    'do_date'        => $lastDayPrevMonth,
-                    'qty'            => $row['qty'],
-                    'price_per_unit' => $row['price_per_unit'],
-                    'payment_status' => 'unpaid',
-                    'paid_amount'    => 0,
-                    'notes'          => 'Carry-over piutang DO dari bulan sebelumnya',
-                ]);
+            // Tambahkan carry-over DO baru (jika ada)
+            if ($carryovers->isNotEmpty()) {
+                $lastDayPrevMonth = \Carbon\Carbon::create($period->year, $period->month, 1)
+                    ->subDay()->format('Y-m-d');
+
+                foreach ($carryovers as $row) {
+                    DeliveryOrder::create([
+                        'period_id'      => $period->id,
+                        'outlet_id'      => $row['outlet_id'],
+                        'do_date'        => $lastDayPrevMonth,
+                        'qty'            => $row['qty'],
+                        'price_per_unit' => $row['price_per_unit'],
+                        'payment_status' => 'unpaid',
+                        'paid_amount'    => 0,
+                        'notes'          => 'Carry-over piutang DO dari bulan sebelumnya',
+                    ]);
+                }
+
+                // Update opening_do_unpaid_qty
+                $totalCarryoverQty = DeliveryOrder::where('period_id', $period->id)
+                    ->where('notes', 'like', '%Carry-over%')
+                    ->sum('qty');
+                $period->update(['opening_do_unpaid_qty' => $totalCarryoverQty]);
             }
-
-            // Update opening_do_unpaid_qty
-            $totalCarryoverQty = DeliveryOrder::where('period_id', $period->id)
-                ->where('notes', 'like', '%Carry-over%')
-                ->sum('qty');
-            $period->update(['opening_do_unpaid_qty' => $totalCarryoverQty]);
-        }
+        });
 
         return redirect()->route('periods.show', $period)
             ->with('success', 'Periode berhasil diperbarui.'
@@ -279,7 +287,7 @@ class PeriodController extends Controller
             return back()->with('error', 'Periode sudah ditutup.');
         }
 
-        $period->update(['status' => 'closed']);
+        DB::transaction(fn () => $period->update(['status' => 'closed']));
 
         return redirect()->route('periods.index')
             ->with('success', "Periode {$period->label} berhasil ditutup.");
@@ -294,18 +302,20 @@ class PeriodController extends Controller
 
         $label = $period->label;
 
-        \App\Models\AccountTransfer::where('period_id', $period->id)->each(function ($tf) {
-            $tf->deliveryOrders()->detach();
-            $tf->delete();
-        });
+        DB::transaction(function () use ($period) {
+            \App\Models\AccountTransfer::where('period_id', $period->id)->each(function ($tf) {
+                $tf->deliveryOrders()->detach();
+                $tf->delete();
+            });
 
-        $period->deliveryOrders()->delete();
-        $period->distributions()->delete();
-        $period->dailyExpenses()->delete();
-        $period->courierDeposits()->delete();
-        $period->penampungWithdrawals()->delete();
-        $period->outletContractPayments()->delete();
-        $period->delete();
+            $period->deliveryOrders()->delete();
+            $period->distributions()->delete();
+            $period->dailyExpenses()->delete();
+            $period->courierDeposits()->delete();
+            $period->penampungWithdrawals()->delete();
+            $period->outletContractPayments()->delete();
+            $period->delete();
+        });
 
         return redirect()->route('periods.index')
             ->with('success', "Periode {$label} berhasil dihapus.");
