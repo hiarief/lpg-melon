@@ -200,12 +200,10 @@ $totalDeposited   = $totalDeposited ?? 0;
 $totalTransferred = $totalTransferred ?? 0;
 $totalAdmin       = $totalAdminFees ?? 0;
 $openingPenampung = $period->opening_penampung ?? 0;
-$penampungNow     = $openingPenampung + $totalDeposited - $totalTransferred - $totalAdmin;
+$penampungNow     = $openingPenampung + $totalDeposited - $totalTransferred;
 $utilisasi        = $totalDeposited > 0 ? round($totalTransferred / $totalDeposited * 100) : 0;
 
 /* ── DO Agen ── */
-$grandDoValue     = $piutangDOTotal + $grandBayarDO ?? 0;    // total nilai DO baru
-$grandBayarDO     = $grandBayarDO ?? 0;   // total terbayar ke agen
 $piutangDOTotal   = $piutangDOTotal ?? 0; // total piutang ke agen (baru + carry-over)
 $rasioLunasDO     = $grandDoValue > 0 ? round($grandBayarDO / $grandDoValue * 100, 1) : 0;
 
@@ -230,7 +228,7 @@ $gajiKurirTotal    = array_sum(array_column($courierWages ?? [], 'wage'));
 
 /* ── Indikator ── */
 $rasioAdmin        = $totalDeposited > 0 ? round($totalAdmin / $totalDeposited * 100, 2) : 0;
-$utilisasiBar      = $totalDeposited > 0 ? min(round(($totalTransferred + $totalAdmin) / ($openingPenampung + $totalDeposited) * 100), 100) : 0;
+$utilisasiBar      = $totalDeposited > 0 ? min(round($totalTransferred / ($openingPenampung + $totalDeposited) * 100), 100) : 0;
 $piutangPct        = ($piutangDOTotal + $totalTransferred) > 0 ? round($piutangDOTotal / ($piutangDOTotal + $totalTransferred) * 100) : 0;
 
 /* ── Proyeksi ── */
@@ -432,11 +430,6 @@ $remainDays        = $pred['remainDays'] ?? 0;
         <div class="tf-flow-label" style="color:#991b1b">Transfer</div>
         <div class="tf-flow-val" style="color:#dc2626">{{ number_format(round($totalTransferred/1000)) }}k</div>
     </div>
-    <div class="tf-flow-sep">−</div>
-    <div class="tf-flow-node" style="background:#fffbeb">
-        <div class="tf-flow-label" style="color:#92400e">Admin</div>
-        <div class="tf-flow-val" style="color:#b45309">{{ number_format(round($totalAdmin/1000)) }}k</div>
-    </div>
     <div class="tf-flow-sep">=</div>
     <div class="tf-flow-node" style="background:#eff6ff;border-left:2px solid #1d4ed8">
         <div class="tf-flow-label" style="color:#1e40af">Saldo</div>
@@ -508,7 +501,7 @@ $remainDays        = $pred['remainDays'] ?? 0;
     <div class="metric-card c-orange">
         <div class="metric-label">Total DO Diterima</div>
         <div class="metric-value orange" style="font-size:15px">{{ number_format($totalDoQty) }} tab</div>
-        <div class="metric-sub">Rp {{ number_format($grandDoValue) }}</div>
+        <div class="metric-sub">Rp {{ number_format($nilaiDoBaru) }}</div>
     </div>
     <div class="metric-card c-green">
         <div class="metric-label">Terbayar ke Agen</div>
@@ -549,21 +542,18 @@ $remainDays        = $pred['remainDays'] ?? 0;
                 @php
                     $qty      = $doByOutlet[$o->id] ?? 0;
                     $qtyCarry = $doCarryoverByOutlet[$o->id] ?? 0;
-                    $nilai = $qty * ($doAvgPrice[$o->id] ?? 16000) + $qtyCarry * ($doAvgPrice[$o->id] ?? 16000);
-
+                    $nilai         = $doNilaiByOutlet[$o->id] ?? 0;
+                    $bayarOutlet   = $doBayarByOutlet[$o->id] ?? 0;
+                    $piutangOutlet = $doPiutangByOutlet[$o->id] ?? 0;
                 @endphp
                 <tr>
                     <td class="bold">{{ $o->name }}</td>
                     <td class="r bold" style="{{ $qty > 0 ? 'color:#c2410c' : 'color:#d1d5db' }}">{{ $qty > 0 ? number_format($qty) : '-' }}</td>
                     <td class="r" style="{{ $qtyCarry > 0 ? 'color:#f97316;font-size:10px' : 'color:#e5e7eb;font-size:10px' }}">{{ $qtyCarry > 0 ? number_format($qtyCarry) : '-' }}</td>
-                    <td class="r" style="color:var(--text2)">{{ $qty > 0 ? 'Rp '.number_format($nilai) : '-' }}</td>
-                    <td class="r" style="color:var(--melon-dark)">
-                        @php $bayarOutlet = $doBayarByOutlet[$o->id] ?? 0; @endphp
-                        {{ $bayarOutlet > 0 ? 'Rp '.number_format($bayarOutlet) : '-' }}
-                    </td>
-                    <td class="r bold" style="color:{{ ($nilai - $bayarOutlet) > 0 ? '#dc2626' : ($qty>0?'var(--melon-dark)':'var(--text3)') }}">
-                        @php $piutangOutlet = max($nilai - $bayarOutlet, 0); @endphp
-                        {{ $qty > 0 ? ($piutangOutlet > 0 ? 'Rp '.number_format($piutangOutlet) : '✓') : '-' }}
+                    <td class="r" style="color:var(--text2)">{{ $nilai > 0 ? 'Rp '.number_format($nilai) : '-' }}</td>
+                    <td class="r" style="color:var(--melon-dark)">{{ $bayarOutlet > 0 ? 'Rp '.number_format($bayarOutlet) : '-' }}</td>
+                    <td class="r bold" style="color:{{ $piutangOutlet > 0 ? '#dc2626' : ($nilai > 0 ? 'var(--melon-dark)' : 'var(--text3)') }}">
+                        {{ $piutangOutlet > 0 ? 'Rp '.number_format($piutangOutlet) : ($nilai > 0 ? '✓' : '-') }}
                     </td>
                 </tr>
                 @endforeach
@@ -578,6 +568,11 @@ $remainDays        = $pred['remainDays'] ?? 0;
             </tbody>
         </table>
     </div>
+    @if($prevUnpaidValue > 0)
+    <div style="padding:8px 14px;font-size:10px;color:#b91c1c;border-top:0.5px solid var(--border)">
+        Kolom piutang termasuk sisa periode sebelumnya Rp {{ number_format($prevUnpaidValue) }}, jadi bisa lebih besar dari nilai − terbayar.
+    </div>
+    @endif
     @if($totalCarryoverQty > 0)
     <div style="padding:8px 14px;font-size:10px;color:#c2410c;background:#fff7ed;border-top:0.5px solid #fed7aa">
         ↩ {{ number_format($totalCarryoverQty) }} tab carry-over = piutang bawaan bln lalu, sudah termasuk stok awal ({{ number_format($period->opening_stock) }} tab)
@@ -793,13 +788,9 @@ $remainDays        = $pred['remainDays'] ?? 0;
             <div class="penampung-label">Total Masuk (Setoran)</div>
             <div class="penampung-value green">+ Rp {{ number_format($totalDeposited) }}</div>
         </div>
-        <div class="penampung-cell">
+        <div class="penampung-cell" style="grid-column:span 2">
             <div class="penampung-label">Total Keluar (TF Utama)</div>
             <div class="penampung-value red">− Rp {{ number_format($totalTransferred) }}</div>
-        </div>
-        <div class="penampung-cell">
-            <div class="penampung-label">Admin TF</div>
-            <div class="penampung-value" style="color:#1d4ed8">− Rp {{ number_format($totalAdmin) }}</div>
         </div>
         <div class="penampung-cell" style="grid-column:span 2;background:var(--melon-50)">
             <div class="penampung-label">Saldo Penampung Sekarang</div>
@@ -908,7 +899,7 @@ $remainDays        = $pred['remainDays'] ?? 0;
     {{-- Carry-Over --}}
     @if(isset($prevUnpaidDOs) && $prevUnpaidDOs->count() > 0)
     <div class="debt-section" style="background:#fffbeb">
-        <div class="debt-section-title" style="color:#d97706">DO Carry-Over (bulan lalu)</div>
+        <div class="debt-section-title" style="color:#d97706">DO periode sebelumnya</div>
         @foreach($prevUnpaidDOs as $udo)
         <div class="debt-row">
             <div class="debt-row-label" style="color:#92400e">[{{ $udo->period->label }}] {{ $udo->outlet->name }}</div>

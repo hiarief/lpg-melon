@@ -232,14 +232,16 @@ class ExportController extends Controller
         $totalModal  = $totalDist * 16000;
         $grossMargin = $totalSales - $totalModal;
         $totalExpense = DailyExpense::where('period_id', $period->id)->sum('amount');
-        $totalDeposits = CourierDeposit::where('period_id', $period->id)->sum('net_amount');
+        $totalDeposits = CourierDeposit::where('period_id', $period->id)->sum('amount');
         $totalTransferred = AccountTransfer::where('period_id', $period->id)->sum('amount');
-        $penampung = $period->opening_penampung + $totalDeposits - $totalTransferred;
+        $penampung = $period->penampungBalance();
+        $pemakaian = $period->penampungWithdrawals()->sum('amount');
         $savingsIn  = Saving::where('period_id', $period->id)->where('type','in')->sum('amount');
         $savingsOut = Saving::where('period_id', $period->id)->where('type','out')->sum('amount');
         $savingsBal = ($period->opening_surplus ?? 0) + $savingsIn - $savingsOut;
 
         $finRows = [
+            ['Pemakaian Rek Penampung',        '(' . $this->rp($pemakaian) . ')', 'red'],
             ['Total Penjualan Bruto',          $this->rp($totalSales),     'green'],
             ['Modal Tabung (×Rp16.000)',        '(' . $this->rp($totalModal) . ')', 'red'],
             ['Gross Margin',                    $this->rp($grossMargin),    'green'],

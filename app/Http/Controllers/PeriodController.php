@@ -253,7 +253,7 @@ class PeriodController extends Controller
 
         $totalDeposited   = $period->totalCourierDeposits();
         $totalTransferred = $period->totalTransfers();
-        $penampungBalance = $period->opening_penampung + $totalDeposited - $totalTransferred;
+        $penampungBalance = $period->penampungBalance();
 
         // Semua DO belum lunas (termasuk carry-over)
         $doUnpaid  = $period->deliveryOrders()->where('payment_status', 'unpaid')->sum('qty');
@@ -306,6 +306,7 @@ class PeriodController extends Controller
         $period->distributions()->delete();
         $period->dailyExpenses()->delete();
         $period->courierDeposits()->delete();
+        $period->penampungWithdrawals()->delete();
         $period->externalDebts()->delete();
         $period->outletContractPayments()->delete();
         $period->delete();

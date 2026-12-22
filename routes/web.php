@@ -3,17 +3,14 @@
 use App\Http\Controllers\AnalysisController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CashflowController;
-use App\Http\Controllers\ContractDistributionController;
 use App\Http\Controllers\DeliveryOrderController;
 use App\Http\Controllers\DistributionController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ExternalDebtController;
 use App\Http\Controllers\MasterController;
-use App\Http\Controllers\OutletContractPaymentController;
 use App\Http\Controllers\PayslipController;
 use App\Http\Controllers\PeriodController;
 use App\Http\Controllers\SavingController;
-use App\Http\Controllers\SummaryController;
 use App\Http\Controllers\TransferController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,7 +30,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/', function () {
         $period = \App\Models\Period::current();
         if ($period) {
-            return redirect()->route('summary.index', ['period_id' => $period->id]);
+            return redirect()->route('do.index', ['period_id' => $period->id]);
         }
         return redirect()->route('periods.index');
     })->name('home');
@@ -105,10 +102,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/account', [TransferController::class, 'storeTransfer'])->name('account.store');
             Route::delete('/deposit/{deposit}', [TransferController::class, 'destroyDeposit'])->name('deposit.destroy');
             Route::delete('/account/{transfer}', [TransferController::class, 'destroyTransfer'])->name('account.destroy');
+            Route::post('/withdrawal', [TransferController::class, 'storeWithdrawal'])->name('withdrawal.store');
+            Route::delete('/withdrawal/{withdrawal}', [TransferController::class, 'destroyWithdrawal'])->name('withdrawal.destroy');
         });
-
-    // ─── SUMMARY ─────────────────────────────────────────────────────────────
-    Route::get('/summary', [SummaryController::class, 'index'])->name('summary.index');
 
     // ─── EXPORT ──────────────────────────────────────────────────────────────
     Route::get('/export', [ExportController::class, 'export'])->name('export');
@@ -130,26 +126,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [ExternalDebtController::class, 'index'])->name('index');
             Route::post('/', [ExternalDebtController::class, 'store'])->name('store');
             Route::delete('/{externalDebt}', [ExternalDebtController::class, 'destroy'])->name('destroy');
-        });
-
-    // ─── CONTRACT PAYMENTS ───────────────────────────────────────────────────
-    Route::prefix('contract-payments')
-        ->name('contract-payments.')
-        ->group(function () {
-            Route::put('/{payment}', [OutletContractPaymentController::class, 'update'])->name('update');
-            Route::post('/recalc', [OutletContractPaymentController::class, 'recalc'])->name('recalc');
-        });
-
-    // ─── DISTRIBUSI KONTRAK ──────────────────────────────────────────────────
-    Route::prefix('contract-distributions')
-        ->name('contract-dist.')
-        ->group(function () {
-            Route::get('/', [ContractDistributionController::class, 'index'])->name('index');
-            Route::put('/{contractDistribution}', [ContractDistributionController::class, 'update'])->name('update');
-            Route::post('/{contractDistribution}/selesaikan', [ContractDistributionController::class, 'selesaikan'])->name('selesaikan');
-            Route::post('/{contractDistribution}/reset', [ContractDistributionController::class, 'resetSelesaikan'])->name('reset');
-            Route::post('/{contractDistribution}/cutoff', [ContractDistributionController::class, 'cutoff'])->name('cutoff');
-            Route::post('/sync', [ContractDistributionController::class, 'sync'])->name('sync');
         });
 
     // ─── ANALISA BISNIS ───────────────────────────────────────────────────────

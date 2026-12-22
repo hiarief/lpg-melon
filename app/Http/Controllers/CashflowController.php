@@ -85,6 +85,11 @@ class CashflowController extends Controller
         $totalTransferred = (int) array_sum(array_column($transfersByDay, 'total'));
         $totalSurplus     = (int) array_sum(array_column($transfersByDay, 'surplus'));
 
+        $withdrawalsByDay = $period->penampungWithdrawals()
+            ->selectRaw('DAY(withdrawal_date) as day, SUM(amount) as total')
+            ->groupBy('day')->pluck('total', 'day')
+            ->map(fn($v) => (int) $v)->toArray();
+
         // ── Saldo pembuka ───────────────────────────────────────────────────
         $openingCash      = (int) $period->opening_cash;
         $openingPenampung = (int) $period->opening_penampung;
@@ -93,7 +98,7 @@ class CashflowController extends Controller
         [$dailyBalance, $dailyBankBalance] = $this->calcDailyBalances(
             $daysInMonth, $salesByDay, $dayTotals,
             $depositsByDay, $transfersByDay,
-            $openingCash, $openingPenampung
+            $openingCash, $openingPenampung, $withdrawalsByDay
         );
 
         // ── Agregat ─────────────────────────────────────────────────────────
@@ -186,7 +191,7 @@ class CashflowController extends Controller
             'salesByDay', 'marginByDay', 'daysInMonth',
             'totalExpense', 'totalIncome', 'totalMargin',
             'depositsByDay', 'totalDeposits', 'totalAdminFees',
-            'transfersByDay', 'totalTransferred','totalSurplus',
+            'transfersByDay', 'totalTransferred','totalSurplus', 'withdrawalsByDay',
             'openingCash', 'openingPenampung',
             'dailyBalance', 'dailyBankBalance',
             'netKas', 'finalBankBal', 'netTotal',
@@ -278,7 +283,7 @@ class CashflowController extends Controller
         int $daysInMonth,
         array $salesByDay, array $dayTotals,
         array $depositsByDay, array $transfersByDay,
-        int $openingCash, int $openingPenampung
+        int $openingCash, int $openingPenampung, array $withdrawalsByDay
     ): array {
         $cashBal = [];
         $bankBal = [];
@@ -291,7 +296,8 @@ class CashflowController extends Controller
                 - ($depositsByDay[$day]['total'] ?? 0)
                 - ($depositsByDay[$day]['admin'] ?? 0);
             $runBank += ($depositsByDay[$day]['total'] ?? 0)
-                - ($transfersByDay[$day]['total'] ?? 0);
+                - ($transfersByDay[$day]['total'] ?? 0)
+                - ($withdrawalsByDay[$day] ?? 0);
 
             $cashBal[$day] = $runCash;
             $bankBal[$day] = $runBank;

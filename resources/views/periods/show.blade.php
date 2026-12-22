@@ -17,7 +17,6 @@
         @if($period->status === 'open')
         <div style="display:flex;gap:8px;flex-wrap:wrap">
             <a href="{{ route('periods.edit', $period) }}" class="btn-secondary btn-sm">✏️ Edit</a>
-            <a href="{{ route('summary.index', ['period_id' => $period->id]) }}" class="btn-primary btn-sm">📊 Ringkasan</a>
             <form method="POST" action="{{ route('periods.close', $period) }}" onsubmit="return confirm('Tutup periode {{ $period->label }}? Setelah ditutup tidak bisa dibuka kembali.')">
                 @csrf
                 <button type="submit" class="btn-danger btn-sm">🔒 Tutup</button>
@@ -203,10 +202,6 @@
         <a href="{{ route('external-debt.index', ['period_id' => $period->id]) }}" class="drawer-item">
             <span class="drawer-item-icon">💼</span>
             <span class="drawer-item-label">Piutang</span>
-        </a>
-        <a href="{{ route('summary.index', ['period_id' => $period->id]) }}" class="drawer-item">
-            <span class="drawer-item-icon">📊</span>
-            <span class="drawer-item-label">Ringkasan</span>
         </a>
     </div>
 </div>

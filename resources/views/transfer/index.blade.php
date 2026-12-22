@@ -106,11 +106,16 @@
     </div>
 
     {{-- ══ SUMMARY CARDS ══ --}}
+    @php
+        $keluarRekUtama = $totalTransferred - $totalSurplus; // nominal transfer tanpa surplus
+        $totalPemakaian = $withdrawals->sum('amount');
+    @endphp
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
         @foreach([
             ['Saldo Awal Penampung',        'Rp '.number_format($period->opening_penampung), '#1d4ed8'],
             ['Total Masuk (Setoran Kurir)',  'Rp '.number_format($totalDeposited),            'var(--melon-dark)'],
-            ['Total Keluar (ke Rek Utama)',  'Rp '.number_format($totalTransferred),           '#dc2626'],
+            ['Total Keluar (ke Rek Utama)',  'Rp '.number_format($keluarRekUtama),             '#dc2626'],
+            ['Total Pemakaian Penampung',   'Rp '.number_format($totalPemakaian),             '#dc2626'],
             ['Total Biaya Admin',            'Rp '.number_format($totalAdmin),                 '#dc2626'],
         ] as [$label, $value, $color])
         <div class="card" style="padding:10px 12px;border-left:3px">
@@ -135,8 +140,9 @@
             <div style="font-size:10px;color:var(--text3)">
                 = {{ number_format($period->opening_penampung) }}
                 + {{ number_format($totalDeposited) }}
-                − {{ number_format($totalTransferred) }}
-                − {{ number_format($totalSurplus) }}
+                − {{ number_format($keluarRekUtama) }}
+                − {{ number_format($totalSurplus) }} (tabungan)
+                − {{ number_format($totalPemakaian) }} (pemakaian)
             </div>
         </div>
     </div>
@@ -149,8 +155,9 @@
                 <div style="font-size:10px;color:var(--text3);margin-top:2px">
                     {{ number_format($period->opening_penampung) }}
                     + {{ number_format($totalDeposited) }}
-                    − {{ number_format($totalTransferred) }}
-                    − {{ number_format($totalSurplus) }}
+                    − {{ number_format($keluarRekUtama) }}
+                    − {{ number_format($totalSurplus) }} (tabungan)
+                    − {{ number_format($totalPemakaian) }} (pemakaian)
                 </div>
             </div>
             <div style="font-size:22px;font-weight:700;color:{{ $penampungNow >= 0 ? '#c2410c' : '#dc2626' }};white-space:nowrap">
@@ -180,12 +187,17 @@
         <div class="tf-flow-sep">−</div>
         <div class="tf-flow-node" style="background:#fef2f2;">
             <div class="tf-flow-label" style="color:#991b1b;">Transfer</div>
-            <div class="tf-flow-val"   style="color:#dc2626;">{{ number_format(round($totalTransferred / 1000)) }}k</div>
+            <div class="tf-flow-val"   style="color:#dc2626;">{{ number_format(round($keluarRekUtama / 1000)) }}k</div>
         </div>
         <div class="tf-flow-sep">−</div>
         <div class="tf-flow-node" style="background:#fffbeb;">
-            <div class="tf-flow-label" style="color:#92400e;">Admin</div>
-            <div class="tf-flow-val"   style="color:#b45309;">{{ number_format(round($totalAdmin / 1000)) }}k</div>
+            <div class="tf-flow-label" style="color:#92400e;">Tabungan</div>
+            <div class="tf-flow-val"   style="color:#b45309;">{{ number_format(round($totalSurplus / 1000)) }}k</div>
+        </div>
+        <div class="tf-flow-sep">−</div>
+        <div class="tf-flow-node" style="background:#fef2f2;">
+            <div class="tf-flow-label" style="color:#991b1b;">Dipakai</div>
+            <div class="tf-flow-val"   style="color:#dc2626;">{{ number_format(round($totalPemakaian / 1000)) }}k</div>
         </div>
         <div class="tf-flow-sep">=</div>
         <div class="tf-flow-node" style="background:#eff6ff;border-left:2px solid #1d4ed8;">
@@ -524,6 +536,7 @@
                             <th>Tanggal DO</th>
                             <th class="r">Nominal</th>
                             <th class="r">Surplus</th>
+                            <th class="r">Keluar ke Rek Utama</th>
                             <th>DO Dilunasi</th>
                             <th>Catatan</th>
                             @if($period->status === 'open') <th>Aksi</th> @endif
@@ -533,11 +546,12 @@
                         @forelse($transfers as $tf)
                         <tr>
                             <td>{{ $tf->transfer_date->format('d/m/Y') }}</td>
-                            <td>{{ $tf->deliveryOrders->first()->do_date->format('d/m/Y') }}</td>
+                            <td>{{ $tf->deliveryOrders->first()?->do_date->format('d/m/Y') ?? '-' }}</td>
                             <td class="r bold" style="color:#1d4ed8">Rp {{ number_format($tf->amount) }}</td>
                             <td class="r" style="color:{{ $tf->surplus > 0 ? 'var(--melon-dark)' : 'var(--text3)' }}">
                                 {{ $tf->surplus > 0 ? 'Rp ' . number_format($tf->surplus) : '—' }}
                             </td>
+                            <td class="r bold" style="color:#dc2626">Rp {{ number_format($tf->amount - $tf->surplus) }}</td>
                             <td>
                                 @forelse($tf->deliveryOrders as $do)
                                     <span class="badge badge-blue" style="margin-right:3px;margin-bottom:2px">
@@ -560,7 +574,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="6" style="text-align:center;padding:20px;color:var(--text3)">Belum ada transfer.</td>
+                            <td colspan="7" style="text-align:center;padding:20px;color:var(--text3)">Belum ada transfer.</td>
                         </tr>
                         @endforelse
                     </tbody>
@@ -570,9 +584,67 @@
                             <td></td>
                             <td class="r bold">Rp {{ number_format($totalTransferred) }}</td>
                             <td class="r bold">{{ $totalSurplus > 0 ? 'Rp ' . number_format($totalSurplus) : '—' }}</td>
+                            <td class="r bold">Rp {{ number_format($keluarRekUtama) }}</td>
                             <td colspan="{{ $period->status === 'open' ? 3 : 2 }}"></td>
                         </tr>
                     </tfoot>
+                </table>
+            </div>
+        </div>
+
+        {{-- Pemakaian penampung di luar transfer DO --}}
+        <div class="s-card">
+            <div class="s-card-header">💸 Pemakaian Penampung (di luar DO)</div>
+            @if($period->status === 'open')
+            <form method="POST" action="{{ route('transfer.withdrawal.store') }}" style="padding:12px 14px;display:grid;gap:8px">
+                @csrf
+                <input type="hidden" name="period_id" value="{{ $period->id }}">
+                @if($errors->hasAny(['withdrawal_date', 'amount', 'notes']))
+                    <div class="pill pill-red">{{ $errors->first('withdrawal_date') ?: ($errors->first('amount') ?: $errors->first('notes')) }}</div>
+                @endif
+                <div>
+                    <label class="field-label">Tanggal</label>
+                    <input type="date" name="withdrawal_date" class="field-input" required
+                        value="{{ old('withdrawal_date') }}"
+                        min="{{ sprintf('%04d-%02d-01', $period->year, $period->month) }}"
+                        max="{{ \Illuminate\Support\Carbon::create($period->year, $period->month)->endOfMonth()->toDateString() }}">
+                </div>
+                <div>
+                    <label class="field-label">Nominal (Rp)</label>
+                    <input type="number" name="amount" min="1" class="field-input" value="{{ old('amount') }}" required>
+                </div>
+                <div>
+                    <label class="field-label">Dipakai untuk apa</label>
+                    <input type="text" name="notes" maxlength="255" class="field-input" value="{{ old('notes') }}" required>
+                </div>
+                <button type="submit" class="btn-primary">Simpan Pemakaian</button>
+            </form>
+            @endif
+            <div class="scroll-x">
+                <table class="mob-table">
+                    <thead>
+                        <tr><th>Tanggal</th><th class="r">Nominal</th><th>Keterangan</th>@if($period->status === 'open')<th>Aksi</th>@endif</tr>
+                    </thead>
+                    <tbody>
+                        @forelse($withdrawals as $w)
+                        <tr>
+                            <td>{{ $w->withdrawal_date->format('d/m/Y') }}</td>
+                            <td class="r bold" style="color:#dc2626">Rp {{ number_format($w->amount) }}</td>
+                            <td>{{ $w->notes }}</td>
+                            @if($period->status === 'open')
+                            <td>
+                                <form method="POST" action="{{ route('transfer.withdrawal.destroy', $w) }}" style="display:inline"
+                                      onsubmit="return confirm('Hapus catatan pemakaian ini?')">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="link-btn" style="color:#dc2626">Hapus</button>
+                                </form>
+                            </td>
+                            @endif
+                        </tr>
+                        @empty
+                        <tr><td colspan="4" style="text-align:center;padding:20px;color:var(--text3)">Belum ada pemakaian.</td></tr>
+                        @endforelse
+                    </tbody>
                 </table>
             </div>
         </div>

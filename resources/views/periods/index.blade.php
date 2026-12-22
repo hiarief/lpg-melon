@@ -37,7 +37,6 @@
                     <td>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                             <a href="{{ route('periods.show', $p) }}" style="font-size:11px;color:var(--melon-dark);font-weight:600">Detail</a>
-                            <a href="{{ route('summary.index', ['period_id' => $p->id]) }}" style="font-size:11px;color:#2563eb">Rekap</a>
                             @if($p->status === 'open')
                             <a href="{{ route('periods.edit', $p) }}" style="font-size:11px;color:var(--text2)">Edit</a>
                             <form method="POST" action="{{ route('periods.close', $p) }}" style="display:inline" onsubmit="return confirm('Tutup periode {{ $p->label }}? Tidak bisa dibuka kembali.')">

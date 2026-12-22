@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\CourierDeposit;
+use App\Models\DailyExpense;
 use App\Models\Courier;
 use App\Models\Customer;
 use App\Models\DeliveryOrder;
@@ -10,15 +12,12 @@ use App\Models\Distribution;
 use App\Models\DistributionPrediction;
 use App\Models\Period;
 use App\Models\Saving;
-use App\Services\CashflowSummaryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class DistributionController extends Controller
 {
-    public function __construct(private CashflowSummaryService $cashflowSummary) {}
-
     const BASE_PRICE     = 16000;
     const HPP_PER_TABUNG = 16_000;
 
@@ -77,290 +76,148 @@ class DistributionController extends Controller
         ));
     }
 
+    /** Ringkasan antar periode: DO yang harus dibayar, untung/rugi, rincian pengeluaran. */
     public function compare()
     {
-        $periods   = Period::orderBy('year')->orderBy('month')->get();
-        $customers = Customer::orderBy('name')->get(); // semua customer (aktif/nonaktif) agar histori periode lama tetap terhitung
+        $periods = Period::orderByDesc('year')->orderByDesc('month')->get();
 
-        $rows = $periods->map(function ($period) use ($customers) {
-            $distributions = Distribution::where('period_id', $period->id)
-                ->orderBy('dist_date')
-                ->get();
+        // Pengeluaran pribadi: ditampilkan terpisah, tidak dihitung sebagai kerugian usaha
+        $pribadiKeys = ['rumah', 'tabungan'];
 
-            $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $period->month, $period->year);
-            $totalDoQty  = $this->getTotalDoQty($period);
+        // Gaji, sewa ruko, dan kontrak yang dibayar tanggal 1–10 adalah biaya bulan kerja sebelumnya
+        $dibayarBelakangan = ['gaji_kurir', 'ruko', 'kontrak_pangkalan'];
+        $periodByMonth = $periods->keyBy(fn ($p) => sprintf('%04d-%02d', $p->year, $p->month));
 
-            $grid           = $this->buildGrid($distributions);
-            $customerTotals = $this->buildCustomerTotals($customers, $distributions);
-            $chartData      = $this->buildDailyChartData($grid, $daysInMonth);
-            $s              = $this->buildSummaryData($customerTotals, $chartData, $daysInMonth);
-            $cf             = $this->cashflowSummary->forPeriod($period);
+        $expensesByPeriod = DailyExpense::all()->groupBy(function ($e) use ($dibayarBelakangan, $periodByMonth) {
+            if (! in_array($e->category, $dibayarBelakangan) || $e->expense_date->day > 10) {
+                return $e->period_id;
+            }
 
-            // ── Penampung sekarang (mengurangi surplus, sesuai domain /transfer) ──
-            // opening_penampung + deposit − transfer − admin − surplus
-            $penampungNow   = $cf['openingPenampung'] + $cf['totalDeposits'] - $cf['totalTransferred'] - $cf['totalAdminFees'] - $cf['totalSurplus'];
-
-            // ── Saving / Surplus ──
-            $savings       = Saving::where('period_id', $period->id)->get();
-            $savingIn      = (int) $savings->where('type', 'in')->sum('amount');
-            $savingOut     = (int) $savings->where('type', 'out')->sum('amount');
-            $savingOpening = (int) $period->opening_surplus;
-            $savingBalance = $savingOpening + $savingIn - $savingOut;
-
-            // ── Delivery Order ──
-            $doReceivedQty = (int) DeliveryOrder::where('period_id', $period->id)
-                ->where(fn ($q) => $q->whereNull('notes')->orWhere('notes', 'not like', '%Carry-over%'))
-                ->sum('qty');
-
-            $doCarryOverQty = (int) DeliveryOrder::where('period_id', $period->id)
-                ->where('notes', 'like', '%Carry-over%')
-                ->sum('qty');
-
-            $doTotalQty    = $doReceivedQty + $doCarryOverQty;
-            $doDistributed = $s['allQty'];
-            $doSisaStok    = $period->opening_stock + $doTotalQty - $doDistributed;
-            $doUtilisasi   = $doTotalQty > 0 ? round($doDistributed / $doTotalQty * 100, 1) : 0.0;
-
-            // Cross-check: harus 0 kalau data konsisten (sumber sama, jalur beda)
-            $selisihIncome  = $s['allPaid']   - $cf['totalIncome'];
-            $selisihMargin  = $s['allMargin'] - $cf['totalMargin'];
-            $selisihDoQty   = $totalDoQty     - $doReceivedQty;
-            $selisihSurplus = $cf['totalSurplus'] - $savingIn;
-
-            // ── Rekonsiliasi & Analisis ──
-            $profitBersih      = $s['allMargin'] - $cf['totalExpense'] - $cf['totalAdminFees'];
-            // Profit kas: perubahan kas tangan (uang yang benar-benar bisa diambil)
-            $profitKas         = $cf['netKas'] - $period->opening_cash;
-            // Rekomendasi penarikan: 70% profit kas (konservatif), floor 0 biar nggak negatif
-            $rekomendasiAmbil  = max(0, (int) round($profitKas * 0.70));
-
-            $totalUangDipegang = $cf['netKas'] + $cf['finalBankBal'] + $savingBalance;
-            $nilaiStokAtCost   = $doSisaStok * self::HPP_PER_TABUNG;
-            $totalKekayaan     = $totalUangDipegang + $s['piutang'] + $nilaiStokAtCost;
-
-            // ── Cek Kecukupan Kas vs Biaya DO ──
-            $nilaiDoHpp     = $totalDoQty * self::HPP_PER_TABUNG;
-            $kasVsDoSelisih = $s['allPaid'] - $nilaiDoHpp;
-
-            // ── Utang ke Agen / Accounts Payable ──
-            // Pakai doReceivedQty (tanpa carry-over) agar KONSISTEN dengan
-            // selisihDoReceivedVsTransfer di bawah. Carry-over DO sudah masuk
-            // stok awal dan seharusnya sudah dibayar di periode sebelumnya.
-            $doReceivedHpp  = $doReceivedQty * self::HPP_PER_TABUNG;
-            $doPayable      = $doReceivedHpp - ($cf['totalTransferred'] - $cf['totalSurplus']);
-
-            // ── Rekonsiliasi: kas masuk penjualan − deposit ke penampung − admin TF − biaya operasional
-            // = perubahan kas tangan. Transfer ke rekening utama tidak dihitung di sini karena
-            // hanya memindahkan uang dari kas ke bank (sudah tercerminkan di netKas).
-            $selisihRekonsiliasi = $cf['totalIncome']
-                - $cf['totalDeposits']
-                - $cf['totalAdminFees']
-                - $cf['totalExpense'];
-
-            $selisihPenampungVsRekeningUtama = $cf['totalDeposits'] - $cf['totalTransferred'] - $cf['totalSurplus'];
-
-            $selisihMarginOpsAdminTf = $cf['totalMargin']
-                - $cf['totalExpense']
-                - $cf['totalAdminFees']
-                - $selisihPenampungVsRekeningUtama;
-
-            // ── Nilai DO Diterima (HPP) vs TF Rekening Utama (baru) ──
-            // Catatan: sama dengan doPayable tapi tanda berlawanan:
-            //   doPayable           = HPP_DOREC - (TF - surplus)    → positif = UTANG
-            //   selisihDoReceived  = (TF - surplus) - HPP_DOREC    → positif = KEPASANGAN
-            $selisihDoReceivedVsTransfer = ($cf['totalTransferred'] - $cf['totalSurplus']) - $doReceivedHpp;
-
-            return [
-                'period_id'    => $period->id,
-                'label'        => $period->label,
-                'status'       => $period->status,
-                'allQty'       => $s['allQty'],
-                'allVal'       => $s['allVal'],
-                'allPaid'      => $s['allPaid'],
-                'piutang'      => $s['piutang'],
-                'allMargin'    => $s['allMargin'],
-                'avgTabHar'    => $s['avgTabHar'],
-                'activeDays'   => $s['activeDays'],
-                'daysInMonth'  => $daysInMonth,
-                'rasioLunas'   => $s['rasioLunas'],
-                'avgHargaC'    => $s['avgHargaC'],
-                'totalDoQty'   => $totalDoQty,
-                'openingStock' => $period->opening_stock,
-                'stokTersedia' => $period->opening_stock + $totalDoQty - $s['allQty'],
-
-                // ── cashflow ──
-                'cfOpeningCash' => $cf['openingCash'],
-                'cfIncome'      => $cf['totalIncome'],
-                'cfExpense'     => $cf['totalExpense'],
-                'cfMargin'      => $cf['totalMargin'],
-                'cfDeposits'    => $cf['totalDeposits'],
-                'cfAdminFees'   => $cf['totalAdminFees'],
-                'cfTransferred' => $cf['totalTransferred'],
-                'cfSurplus'     => $cf['totalSurplus'],
-                'cfNetKas'      => $cf['netKas'],
-                'cfBankBal'     => $cf['finalBankBal'],
-                'cfNetTotal'    => $cf['netTotal'],
-                'cfRasioOps'    => $cf['rasioOperasional'],
-                'cfRasioGross'  => $cf['rasioGross'],
-                'cfSelisihRekon' => $selisihRekonsiliasi,
-                'cfSelisihPenampungVsRekeningUtama' => $selisihPenampungVsRekeningUtama,
-                'cfSelisihMarginOpsAdminTf' => $selisihMarginOpsAdminTf,
-                'doReceivedHpp'  => $doReceivedHpp,
-                'selisihDoReceivedVsTransfer' => $selisihDoReceivedVsTransfer,
-
-                // ── saving / surplus ──
-                'svOpening' => $savingOpening,
-                'svIn'      => $savingIn,
-                'svOut'     => $savingOut,
-                'svBalance' => $savingBalance,
-                'penampungNow' => $penampungNow,
-
-                // ── delivery order ──
-                'doReceivedQty'  => $doReceivedQty,
-                'doCarryOverQty' => $doCarryOverQty,
-                'doTotalQty'     => $doTotalQty,
-                'doDistributed'  => $doDistributed,
-                'doSisaStok'     => $doSisaStok,
-                'doUtilisasi'    => $doUtilisasi,
-                'nilaiDoHpp'     => $nilaiDoHpp,
-                'kasVsDoSelisih' => $kasVsDoSelisih,
-                'doPayable'      => $doPayable,
-
-                // ── rekonsiliasi ──
-                'profitBersih'      => $profitBersih,
-                'profitKas'         => $profitKas,
-                'rekomendasiAmbil'  => $rekomendasiAmbil,
-                'totalUangDipegang' => $totalUangDipegang,
-                'nilaiStokAtCost'   => $nilaiStokAtCost,
-                'totalKekayaan'     => $totalKekayaan,
-                'selisihIncome'     => $selisihIncome,
-                'selisihMargin'     => $selisihMargin,
-                'selisihDoQty'      => $selisihDoQty,
-                // selisihSurplus tidak masuk isKonsisten karena mixing dua konsep akuntansi
-                // (totalSurplus dari AccountTransfer vs savingIn dari Savings) yang bisa
-                // berbeda karena alasan bisnis legit.
-                'selisihSurplus'    => $selisihSurplus,
-                'isKonsisten'       => $selisihIncome === 0 && $selisihMargin === 0 && $selisihDoQty === 0,
-            ];
-        })->values();
-
-        $kasVsDoKumulatif   = 0;
-        $doPayableKumulatif = 0;
-
-        // Growth % dibanding periode sebelumnya
-        $rows = $rows->map(function ($row, $i) use ($rows, &$kasVsDoKumulatif, &$doPayableKumulatif) {
-            $prev = $i > 0 ? $rows[$i - 1] : null;
-
-            $row['qtyGrowth'] = ($prev && $prev['allQty'] > 0)
-                ? round((($row['allQty'] - $prev['allQty']) / $prev['allQty']) * 100, 1)
-                : null;
-
-            $row['valGrowth'] = ($prev && $prev['allVal'] > 0)
-                ? round((($row['allVal'] - $prev['allVal']) / $prev['allVal']) * 100, 1)
-                : null;
-
-            $row['piutangGrowth'] = ($prev && $prev['piutang'] > 0)
-                ? round((($row['piutang'] - $prev['piutang']) / $prev['piutang']) * 100, 1)
-                : null;
-
-            $row['cfNetTotalGrowth'] = ($prev && $prev['cfNetTotal'] != 0)
-                ? round((($row['cfNetTotal'] - $prev['cfNetTotal']) / abs($prev['cfNetTotal'])) * 100, 1)
-                : null;
-
-            $row['svBalanceGrowth'] = ($prev && $prev['svBalance'] != 0)
-                ? round((($row['svBalance'] - $prev['svBalance']) / abs($prev['svBalance'])) * 100, 1)
-                : null;
-
-            $row['doReceivedGrowth'] = ($prev && $prev['doReceivedQty'] > 0)
-                ? round((($row['doReceivedQty'] - $prev['doReceivedQty']) / $prev['doReceivedQty']) * 100, 1)
-                : null;
-
-            $kasVsDoKumulatif += $row['kasVsDoSelisih'];
-            $row['kasVsDoSelisihKumulatif'] = $kasVsDoKumulatif;
-
-            // ── Mutasi Utang ke Agen ──
-            $row['doPayableAwal']  = $doPayableKumulatif;
-            $doPayableKumulatif   += $row['doPayable'];
-            $row['doPayableAkhir'] = $doPayableKumulatif;
-
-            // doPayable bisa negatif kalau transfer lebih besar dari HPP DO.
-            // PKG: pakai max(0, ...) agar kelebihan transfer tidak menambah profitBebas
-            // (kelebihan transfer itu cuma berarti kamu transfer lebih dari cukup, bukan profit atas).
-            $doPayableEffective = max(0, $row['doPayable']);
-            $row['profitBebasPeriode'] = $row['profitBersih'] - $doPayableEffective;
-
-            return $row;
+            // 0 = bulan kerjanya belum punya periode (sebelum pencatatan dimulai)
+            return $periodByMonth->get($e->expense_date->copy()->subMonthNoOverflow()->format('Y-m'))?->id ?? 0;
         });
 
-        $doPayableAkhirKini = $rows->last()['doPayableAkhir'] ?? 0;
+        $rows = $periods->map(function ($period) use ($pribadiKeys, $expensesByPeriod) {
+            $dists    = Distribution::with('customer')->where('period_id', $period->id)->get();
+            $expenses = $expensesByPeriod->get($period->id, collect());
 
-        // Ringkasan keseluruhan
-        $grand = [
-            'allQty'           => $rows->sum('allQty'),
-            'allVal'           => $rows->sum('allVal'),
-            'allPaid'          => $rows->sum('allPaid'),
-            'piutang'          => $rows->sum('piutang'),
-            'allMargin'        => $rows->sum('allMargin'),
-            'avgQtyPerPeriod'  => $rows->count() > 0 ? round($rows->avg('allQty')) : 0,
-            'bestQtyPeriod'    => $rows->sortByDesc('allQty')->first(),
-            'worstLunasPeriod' => $rows->sortBy('rasioLunas')->first(),
+            $kategori = $expenses->groupBy('category')->map(fn ($r) => (int) $r->sum('amount'));
+            $adminFee = (int) CourierDeposit::where('period_id', $period->id)->sum('admin_fee');
+            if ($adminFee > 0) {
+                $kategori['admin_tf'] = $adminFee;
+            }
 
-            'cfOpeningCash'      => $rows->sum('cfOpeningCash'),
-            'cfIncome'           => $rows->sum('cfIncome'),
-            'cfExpense'          => $rows->sum('cfExpense'),
-            'cfMargin'           => $rows->sum('cfMargin'),
-            'cfDeposits'         => $rows->sum('cfDeposits'),
-            'cfAdminFees'        => $rows->sum('cfAdminFees'),
-            'cfTransferred'      => $rows->sum('cfTransferred'),
-            'cfSurplus'          => $rows->sum('cfSurplus'),
-            'cfNetKas'           => $rows->last()['cfNetKas'] ?? 0,
-            'cfBankBal'          => $rows->last()['cfBankBal'] ?? 0,
-            'cfNetTotalTerakhir' => $rows->last()['cfNetTotal'] ?? 0,
-            'bestCashflowPeriod' => $rows->sortByDesc('cfNetTotal')->first(),
-            'cfSelisihRekon'     => $rows->sum('cfSelisihRekon'),
-            'cfSelisihPenampungVsRekeningUtama' => $rows->sum('cfSelisihPenampungVsRekeningUtama'),
-            'cfSelisihMarginOpsAdminTf' => $rows->sum('cfSelisihMarginOpsAdminTf'),
+            // Pemakaian rumah tidak pernah ditagih: dianggap lunas, dicatat sebagai diambil pribadi
+            $belumRumah = (int) $dists->filter(fn ($d) => $d->customer?->name === 'Rumah')->sum(fn ($d) => $d->remainingAmount());
+            // Sampai Agustus 2026 piutang Sukmedi dipotong dari bayaran kontraknya, jadi itu biaya kontrak
+            // Nilai bersih: sebagian baris kelebihan bayar karena sekalian mencicil piutang sebelumnya
+            $sukmedi = $period->year * 12 + $period->month <= 2026 * 12 + 8
+                ? $dists->filter(fn ($d) => $d->customer?->name === 'Sukmedi')
+                : collect();
+            $potongKontrak = max(0, (int) $sukmedi->sum(fn ($d) => $d->totalValue() - $d->paid_amount));
+            // Tabung bocor tidak akan ada yang membayar: kerugian usaha, bukan piutang
+            $bocor = (int) $dists->filter(fn ($d) => $d->customer?->name === 'Bocor')->sum(fn ($d) => $d->remainingAmount());
 
-            'svIn'      => $rows->sum('svIn'),
-            'svOut'     => $rows->sum('svOut'),
-            'svBalance' => $rows->last()['svBalance'] ?? 0,
-            'penampungNow' => $rows->last()['penampungNow'] ?? 0,
+            foreach (['rumah' => $belumRumah, 'kontrak_pangkalan' => $potongKontrak, 'bocor' => $bocor] as $key => $nilai) {
+                if ($nilai > 0) {
+                    $kategori[$key] = ($kategori[$key] ?? 0) + $nilai;
+                }
+            }
 
-            'doReceivedQty'  => $rows->sum('doReceivedQty'),
-            'doCarryOverQty' => $rows->sum('doCarryOverQty'),
-            'doTotalQty'     => $rows->sum('doTotalQty'),
-            'doDistributed'  => $rows->sum('doDistributed'),
-            'avgUtilisasi'   => $rows->count() > 0 ? round($rows->avg('doUtilisasi'), 1) : 0,
-            'nilaiDoHpp'     => $rows->sum('nilaiDoHpp'),
-            'kasVsDoSelisih' => $rows->last()['kasVsDoSelisihKumulatif'] ?? 0,
-            'doPayableAkhir' => $doPayableAkhirKini,
-            'profitBebas'    => $rows->sum('profitBebasPeriode'),
-            'doReceivedHpp'  => $rows->sum('doReceivedHpp'),
-            'selisihDoReceivedVsTransfer' => $rows->sum('selisihDoReceivedVsTransfer'),
+            $qty        = (int) $dists->sum('qty');
+            $penjualan  = (int) $dists->sum(fn ($d) => $d->totalValue());
+            $modal      = $qty * self::HPP_PER_TABUNG;
+            $pribadi    = (int) $kategori->only($pribadiKeys)->sum();
+            $biayaUsaha = (int) $kategori->sum() - $pribadi;
+            $untung     = $penjualan - $modal - $biayaUsaha;
+            // Dari menu Tabungan. Pengambilan tabungan tidak dikurangkan lagi agar tidak dihitung dua kali
+            $tabungan   = (int) Saving::where('period_id', $period->id)->where('type', 'in')->sum('amount');
 
-            'profitBersih'          => $rows->sum('profitBersih'),
-            'profitKas'             => $rows->sum('profitKas') ?? 0,
-            'rekomendasiAmbil'      => $rows->last()['rekomendasiAmbil'] ?? 0,
-            'totalUangDipegangKini' => $rows->last()['totalUangDipegang'] ?? 0,
-            'totalKekayaanKini'     => $rows->last()['totalKekayaan'] ?? 0,
-            'adaAnomali'            => $rows->contains(fn ($r) => !$r['isKonsisten']),
-        ];
+            $pemakaian = (int) $period->penampungWithdrawals()->sum('amount');
 
-        $chart = [
-            'labels'     => $rows->pluck('label'),
-            'qty'        => $rows->pluck('allQty'),
-            'val'        => $rows->pluck('allVal'),
-            'paid'       => $rows->pluck('allPaid'),
-            'piutang'    => $rows->pluck('piutang'),
-            'margin'     => $rows->pluck('allMargin'),
-            'rasioLunas' => $rows->pluck('rasioLunas'),
+            return [
+                'label'      => $period->label,
+                'qty'        => $qty,
+                'penjualan'  => $penjualan,
+                'modal'      => $modal,
+                'biayaUsaha' => $biayaUsaha,
+                // Dipisah agar terlihat di tabel; ketiganya berjumlah sama dengan biayaUsaha
+                'kontrak'    => (int) $kategori->get('kontrak_pangkalan', 0),
+                'bocor'      => (int) $kategori->get('bocor', 0),
+                'biayaLain'  => $biayaUsaha - (int) $kategori->only(['kontrak_pangkalan', 'bocor'])->sum(),
+                'untung'     => $untung,
+                'pribadi'    => $pribadi,
+                'tabungan'   => $tabungan,
+                'saldoTabungan' => (int) $period->totalSavingsBalance(),
+                'pemakaian'  => $pemakaian,
+                'sisa'       => $untung - $tabungan - $pribadi - $pemakaian,
+                'piutang'    => (int) $dists->sum(fn ($d) => $d->remainingAmount()) - $belumRumah - $bocor - (int) $sukmedi->sum(fn ($d) => $d->remainingAmount()),
+                'kategori'   => $kategori,
+                'belumGaji'  => $qty > 0 && ! $kategori->has('gaji_kurir'),
+            ];
+        });
 
-            'cfIncome'   => $rows->pluck('cfIncome'),
-            'cfExpense'  => $rows->pluck('cfExpense'),
-            'cfNetTotal' => $rows->pluck('cfNetTotal'),
-        ];
+        $harusBayar = $periods->isEmpty() ? collect() : DeliveryOrder::payableFor($periods->first());
 
-        return view('distributions.compare', compact('rows', 'chart', 'grand'));
+        $labels = DailyExpense::$categoryLabels + ['admin_tf' => 'Biaya admin transfer', 'bocor' => 'Tabung bocor'];
+        $dipakai = $rows->flatMap(fn ($r) => $r['kategori']->keys())->unique();
+        $labels = collect($labels)->only($dipakai->all());
+
+        return view('distributions.compare', [
+            'carryOver'       => $this->buildCarryOverRows($periods, $harusBayar),
+            'rows'            => $rows,
+            // Sama dengan kartu "Saldo tabungan sekarang" di halaman Tabungan
+            'saldoTabungan'   => (int) ((Period::current() ?? $periods->first())?->totalSavingsBalance() ?? 0),
+            'harusBayar'      => $harusBayar,
+            'totalHarusBayar' => (int) $harusBayar->sum(fn ($d) => $d->remainingAmount()),
+            'totalUntung'     => (int) $rows->where('untung', '>', 0)->sum('untung'),
+            'totalRugi'       => (int) abs($rows->where('untung', '<', 0)->sum('untung')),
+            'kategoriUsaha'   => $labels->except($pribadiKeys),
+            'kategoriPribadi' => $labels->only($pribadiKeys),
+            'hpp'             => self::HPP_PER_TABUNG,
+            'biayaSebelumnya' => (int) $expensesByPeriod->get(0, collect())->sum('amount'),
+        ]);
+    }
+
+    /**
+     * Carry-over DO per bulan: DO bulan lalu yang dibayar di bulan ini, dan DO bulan ini
+     * yang dibayar (atau masih harus dibayar) di bulan berikutnya.
+     * DO bertanda "Carry-over" mewakili hutang bulan sebelumnya.
+     */
+    private function buildCarryOverRows(Collection $periods, Collection $harusBayar): Collection
+    {
+        $urut  = $periods->sortBy(fn ($p) => $p->year * 12 + $p->month)->values();
+        $posisi = $urut->pluck('id')->flip();
+        $asal  = function (DeliveryOrder $do) use ($posisi) {
+            $i = $posisi[$do->period_id];
+
+            return str_contains($do->notes ?? '', 'Carry-over') ? max(0, $i - 1) : $i;
+        };
+
+        $bayarLalu = $dibayarNanti = $belum = array_fill(0, $urut->count(), 0);
+
+        foreach (DeliveryOrder::with('transfers')->get() as $do) {
+            foreach ($do->transfers as $transfer) {
+                $bayar = $posisi[$transfer->period_id];
+                if ($bayar > $asal($do)) {
+                    $bayarLalu[$bayar] += $transfer->pivot->amount_allocated;
+                    $dibayarNanti[$asal($do)] += $transfer->pivot->amount_allocated;
+                }
+            }
+        }
+
+        foreach ($harusBayar as $do) {
+            $belum[$asal($do)] += $do->remainingAmount();
+        }
+
+        return $urut->map(fn ($p, $i) => [
+            'label'        => $p->label,
+            'bayarLalu'    => $bayarLalu[$i],
+            'dibayarNanti' => $dibayarNanti[$i],
+            'belum'        => $belum[$i],
+            // Bulan terakhir masih berjalan, selisihnya belum bisa dihitung
+            'selisih'      => $i === $urut->count() - 1 ? null : $dibayarNanti[$i] + $belum[$i] - $bayarLalu[$i],
+        ])->reverse()->values();
     }
 
     // ══════════════════════════════════════════════════════════════

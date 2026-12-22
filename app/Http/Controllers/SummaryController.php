@@ -31,8 +31,6 @@ class SummaryController extends Controller
         // ─── STOK ───────────────────────────────────────────────────────
         // DO murni bulan ini (EXCLUDE carry-over — carry-over sudah ada di opening_stock)
         $doByOutlet = DeliveryOrder::where('period_id', $period->id)->where(fn($q) => $q->whereNull('notes')->orWhere('notes', 'not like', '%Carry-over%'))->selectRaw('outlet_id, SUM(qty) as total_qty')->groupBy('outlet_id')->pluck('total_qty', 'outlet_id');
-        $doBayar = DeliveryOrder::where('period_id', $period->id)->where(fn($q) => $q->where('payment_status', 'paid')->whereNull('notes')->orWhere('notes', 'not like', '%Carry-over%'))->selectRaw('outlet_id, SUM(qty) as total_qty')->groupBy('outlet_id')->pluck('total_qty', 'outlet_id');
-        $doBayarByOutlet = $doBayar->map(fn($qty) => $qty * 16000); // konversi ke nominal bayar (asumsi harga per unit 16k)
         // DO carry-over (ditampilkan terpisah sebagai info, BUKAN stok masuk)
         $doCarryoverByOutlet = DeliveryOrder::where('period_id', $period->id)->where('notes', 'like', '%Carry-over%')->selectRaw('outlet_id, SUM(qty) as total_qty')->groupBy('outlet_id')->pluck('total_qty', 'outlet_id');
 
@@ -66,28 +64,26 @@ class SummaryController extends Controller
         $totalSurplus = $surplusTransfers->sum('surplus');
 
         // ─── PIUTANG DO ──────────────────────────────────────────────────
-        // Piutang DO bulan ini (non-carry-over)
-        $unpaidDOs = DeliveryOrder::with('outlet')
-            ->where('period_id', $period->id)
-            ->where(fn($q) => $q->whereNull('notes')->orWhere('notes', 'not like', '%Carry-over%'))
-            ->whereIn('payment_status', ['unpaid', 'partial'])
-            ->get();
+        // Sumber yang sama dengan halaman Transfer: DO lama yang sudah
+        // dipindah ke carry-over tidak dihitung lagi.
+        $allUnpaidDOs = DeliveryOrder::payableFor($period);
+        [$unpaidDOs, $prevUnpaidDOs] = $allUnpaidDOs->partition(fn($d) => (int) $d->period_id === $period->id);
+        $carryoverUnpaidDOs = $unpaidDOs->filter(fn($d) => str_contains($d->notes ?? '', 'Carry-over'));
+
         $unpaidDoValue = $unpaidDOs->sum(fn($d) => $d->remainingAmount());
-
-        // Piutang carry-over bulan ini yang belum lunas
-        $carryoverUnpaidDOs = DeliveryOrder::with('outlet')
-            ->where('period_id', $period->id)
-            ->where('notes', 'like', '%Carry-over%')
-            ->whereIn('payment_status', ['unpaid', 'partial'])
-            ->get();
         $carryoverUnpaidValue = $carryoverUnpaidDOs->sum(fn($d) => $d->remainingAmount());
-
-        // DO dari periode-periode sebelumnya yang masih belum lunas (bukan carry-over)
-        $prevUnpaidDOs = DeliveryOrder::with(['outlet', 'period'])
-            ->whereHas('period', fn($q) => $q->where('id', '<', $period->id))
-            ->whereIn('payment_status', ['unpaid', 'partial'])
-            ->get();
         $prevUnpaidValue = $prevUnpaidDOs->sum(fn($d) => $d->remainingAmount());
+        $piutangDOTotal = $allUnpaidDOs->sum(fn($d) => $d->remainingAmount());
+
+        // Tabel per pangkalan: nilai & terbayar dari DO periode ini (termasuk
+        // carry-over), piutang dari daftar yang sama dengan total piutang.
+        $periodDOs = DeliveryOrder::where('period_id', $period->id)->get();
+        $doNilaiByOutlet = $periodDOs->groupBy('outlet_id')->map(fn($r) => $r->sum(fn($d) => $d->totalValue()));
+        $doBayarByOutlet = $periodDOs->groupBy('outlet_id')->map(fn($r) => (int) $r->sum('paid_amount'));
+        $doPiutangByOutlet = $allUnpaidDOs->groupBy('outlet_id')->map(fn($r) => $r->sum(fn($d) => $d->remainingAmount()));
+        $grandDoValue = $doNilaiByOutlet->sum();
+        $grandBayarDO = $doBayarByOutlet->sum();
+        $nilaiDoBaru = $periodDOs->reject(fn($d) => str_contains($d->notes ?? '', 'Carry-over'))->sum(fn($d) => $d->totalValue());
 
         // ─── KONTRAK PANGKALAN ───────────────────────────────────────────
         $contractPayments = OutletContractPayment::with('outlet')->where('period_id', $period->id)->get();
@@ -126,9 +122,9 @@ class SummaryController extends Controller
         }
 
         // ─── PENAMPUNG & TRANSFER ────────────────────────────────────────
-        $totalDeposited = CourierDeposit::where('period_id', $period->id)->sum('amount') + $totalAdminFees; // total setoran kurir + total admin fee (jika ada)
+        $totalDeposited = $period->totalCourierDeposits();
         $totalTransferred = AccountTransfer::where('period_id', $period->id)->sum('amount');
-        $penampungBalance = $period->opening_penampung + $totalDeposited - $totalTransferred;
+        $penampungBalance = $period->penampungBalance();
 
         $totalIncome  = array_sum($salesByDay);
         // ─── EXTERNAL DEBT ────────────────────────────────────────────────
@@ -136,31 +132,8 @@ class SummaryController extends Controller
         $externalOut = ExternalDebt::where('period_id', $period->id)->where('type', 'out')->sum('amount');
         $externalNet = $period->opening_external_debt + $externalIn - $externalOut;
 
-         // ── PIUTANG DO ─────────────────────────────────────────────────
-        // DO bulan ini belum lunas (carry-over didahulukan)
-        $unpaidDOs = DeliveryOrder::with('outlet')
-            ->where('period_id', $period->id)
-            ->whereIn('payment_status', ['unpaid', 'partial'])
-            ->orderByRaw("CASE WHEN notes LIKE '%Carry-over%' THEN 0 ELSE 1 END")
-            ->orderBy('do_date')
-            ->get();
-
-        // DO dari periode sebelumnya yang masih belum lunas
-        $prevUnpaidDOs = DeliveryOrder::with(['outlet', 'period'])
-            ->whereHas('period', fn($q) => $q->where('id', '<', $period->id))
-            ->whereIn('payment_status', ['unpaid', 'partial'])
-            ->orderBy('do_date')
-            ->get();
-
-        // Gabungkan: carry-over & prev dulu, baru bulan ini (urutan pelunasan)
-        $allUnpaidDOs = $prevUnpaidDOs->concat($unpaidDOs->filter(fn($d) => str_contains($d->notes ?? '', 'Carry-over')))->concat($unpaidDOs->filter(fn($d) => !str_contains($d->notes ?? '', 'Carry-over')));
-
-        $piutangDOTotal = $allUnpaidDOs->sum(fn($d) => $d->remainingAmount());
-
-
         $transfers = AccountTransfer::with('deliveryOrders.outlet')->where('period_id', $period->id)->orderBy('transfer_date')->get();
 
-        $grandBayarDO = $transfers->sum('amount');
-        return view('summary.index', compact('period', 'periods', 'outlets', 'doByOutlet', 'doCarryoverByOutlet', 'totalDoQty', 'totalCarryoverQty', 'totalDistQty', 'stockSisa', 'salesByCustomer', 'totalSales', 'totalModal', 'grossMargin', 'expensesByCategory', 'totalExpense', 'netCashflow', 'totalDeposited', 'totalTransferred', 'penampungBalance', 'surplusTransfers', 'totalSurplus', 'unpaidDOs', 'unpaidDoValue', 'carryoverUnpaidDOs', 'carryoverUnpaidValue', 'prevUnpaidDOs', 'prevUnpaidValue', 'contractPayments', 'courierWages', 'externalIn', 'externalOut', 'externalNet','totalIncome','totalDeposits','totalAdminFees', 'piutangDOTotal','grandBayarDO','doBayarByOutlet'));
+        return view('summary.index', compact('period', 'periods', 'outlets', 'doByOutlet', 'doCarryoverByOutlet', 'totalDoQty', 'totalCarryoverQty', 'totalDistQty', 'stockSisa', 'salesByCustomer', 'totalSales', 'totalModal', 'grossMargin', 'expensesByCategory', 'totalExpense', 'netCashflow', 'totalDeposited', 'totalTransferred', 'penampungBalance', 'surplusTransfers', 'totalSurplus', 'unpaidDOs', 'unpaidDoValue', 'carryoverUnpaidDOs', 'carryoverUnpaidValue', 'prevUnpaidDOs', 'prevUnpaidValue', 'contractPayments', 'courierWages', 'externalIn', 'externalOut', 'externalNet','totalIncome','totalDeposits','totalAdminFees', 'piutangDOTotal','grandDoValue','grandBayarDO','nilaiDoBaru','doNilaiByOutlet','doBayarByOutlet','doPiutangByOutlet'));
     }
 }

@@ -39,6 +39,10 @@ class Period extends Model
     {
         return $this->hasMany(AccountTransfer::class);
     }
+    public function penampungWithdrawals(): HasMany
+    {
+        return $this->hasMany(PenampungWithdrawal::class);
+    }
     public function externalDebts(): HasMany
     {
         return $this->hasMany(ExternalDebt::class);
@@ -95,7 +99,18 @@ class Period extends Model
     /** Total setoran kurir ke penampung */
     public function totalCourierDeposits(): int
     {
-        return $this->courierDeposits()->sum('net_amount');
+        return $this->courierDeposits()->sum('amount');
+    }
+
+    /**
+     * Saldo rekening penampung. Biaya admin dibayar kurir di luar nominal setoran,
+     * jadi penampung menerima `amount` penuh. Surplus sudah termasuk dalam nominal
+     * transfer, jadi tidak dikurangi lagi.
+     */
+    public function penampungBalance(): int
+    {
+        return (int) ($this->opening_penampung + $this->totalCourierDeposits() - $this->totalTransfers()
+            - $this->penampungWithdrawals()->sum('amount'));
     }
 
     /** Total transfer penampung ke rek utama */

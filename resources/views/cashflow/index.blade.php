@@ -257,7 +257,7 @@
             </div>
             <div class="card" style="padding:10px 12px">
                 <div style="font-size:10px;color:var(--text3)">Saldo BANK (penampung)</div>
-                <div style="font-size:16px;font-weight:600;color:{{ $finalBankBal >= 0 ? '#4338ca' : '#dc2626' }};margin-top:2px">Rp {{ number_format($finalBankBal - $totalSurplus - $totalAdminFees) }}</div>
+                <div style="font-size:16px;font-weight:600;color:{{ $finalBankBal >= 0 ? '#4338ca' : '#dc2626' }};margin-top:2px">Rp {{ number_format($finalBankBal) }}</div>
                 <div style="font-size:10px;color:var(--text3)">avg Rp {{ number_format($summary['avgDailyBankBal']) }}/hari</div>
             </div>
         </div>
@@ -269,7 +269,7 @@
                 <div style="font-size:10px;color:var(--text3);margin-top:2px">kas masuk − pengeluaran − TF penampung − admin TF</div>
             </div>
             <div style="font-size:20px;font-weight:700;color:{{ $netTotal >= 0 ? 'var(--melon-dark)' : '#dc2626' }};white-space:nowrap">
-                Rp {{ number_format($netTotal  - $totalSurplus - $totalAdminFees) }}
+                Rp {{ number_format($netTotal) }}
             </div>
         </div>
 
@@ -578,6 +578,7 @@
                         $bbal    = $dailyBankBalance[$day];
                         $hasBank = ($depositsByDay[$day]['total'] ?? 0) > 0
                             || ($transfersByDay[$day]['total'] ?? 0) > 0
+                            || ($withdrawalsByDay[$day] ?? 0) > 0
                             || ($day === 1 && $openingPenampung > 0);
                     @endphp
                     <td style="text-align:center;padding:6px 2px;font-size:10px;{{ !$hasBank ? 'color:#d1d5db' : ($bbal > 0 ? 'color:#1e40af;font-weight:600' : ($bbal < 0 ? 'color:#dc2626;font-weight:700' : 'color:var(--text3)')) }}"

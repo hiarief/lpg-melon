@@ -7,6 +7,7 @@ use App\Models\DeliveryOrder;
 use App\Models\Period;
 use App\Models\Outlet;
 use App\Models\AccountTransfer;
+use App\Models\OutletContractPayment;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -295,6 +296,10 @@ class DeliveryOrderController extends Controller
         $outlet   = $do->outlet;
         $period   = $do->period;
 
+        if ($do->transfers()->exists()) {
+            return back()->with('error', 'DO ini sudah dibayar lewat transfer. Hapus transfernya dulu.');
+        }
+
         $do->delete();
 
         if ($outlet->contract_type === 'per_do') {
@@ -319,7 +324,7 @@ class DeliveryOrderController extends Controller
 
         $payment = OutletContractPayment::firstOrCreate(
             ['period_id' => $period->id, 'outlet_id' => $outlet->id],
-            ['paid_amount' => 0, 'status' => 'unpaid']
+            ['calculated_amount' => 0, 'paid_amount' => 0, 'status' => 'unpaid']
         );
 
         $payment->calculated_amount = $totalQty * $outlet->contract_rate;

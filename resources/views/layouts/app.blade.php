@@ -16,7 +16,7 @@
 @php
     $nav = match(true) {
         request()->routeIs('transfer.*') => 'tf',
-        request()->routeIs('distributions.*', 'contract-dist.*')                 => 'dist',
+        request()->routeIs('distributions.*')                 => 'dist',
         request()->routeIs('do.*')                                    => 'do',
         request()->routeIs('cashflow.*', 'transfer.*', 'external-debt.*', 'savings.*')   => 'fin',
         default                                                                           => 'more',
@@ -103,12 +103,6 @@
             </a>
             <a href="{{ route('distributions.compare') }}" class="desktop-nav-item {{ request()->routeIs('distributions.compare') ? 'active' : '' }}">
                 <span class="desktop-nav-icon">📈</span> Analisis Periode
-            </a>
-            <a href="{{ route('summary.index') }}" class="desktop-nav-item {{ request()->routeIs('summary.*') ? 'active' : '' }}">
-                <span class="desktop-nav-icon">📊</span> Ringkasan
-            </a>
-            <a href="{{ route('contract-dist.index') }}" class="desktop-nav-item {{ request()->routeIs('contract-dist.*') ? 'active' : '' }}">
-                <span class="desktop-nav-icon">⭐</span> Kontrak
             </a>
             <a href="{{ route('savings.index') }}" class="desktop-nav-item {{ request()->routeIs('savings.*') ? 'active' : '' }}">
                 <span class="desktop-nav-icon">💰</span> Tabungan
@@ -218,8 +212,6 @@
         <div class="drawer-section-label">Menu Lainnya</div>
 
         <div class="drawer-grid">
-            <a href="{{ route('summary.index') }}"            class="drawer-item"><span class="drawer-item-icon">📊</span><span class="drawer-item-label">Ringkasan</span></a>
-            <a href="{{ route('contract-dist.index') }}" class="drawer-item"><span class="drawer-item-icon">⭐</span><span class="drawer-item-label">Kontrak</span></a>
             <a href="{{ route('savings.index') }}"       class="drawer-item"><span class="drawer-item-icon">💰</span><span class="drawer-item-label">Tabungan</span></a>
             <a href="{{ route('periods.index') }}"       class="drawer-item"><span class="drawer-item-icon">📅</span><span class="drawer-item-label">Periode</span></a>
             <a href="{{ route('distributions.compare') }}"       class="drawer-item"><span class="drawer-item-icon">📈</span><span class="drawer-item-label">Analisis Periode</span></a>

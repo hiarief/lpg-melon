@@ -119,9 +119,9 @@ class AnalysisController extends Controller
         $netCashflow = $period->opening_cash + $totalKasRiil - $totalExpense - $totalTF - $totalAdminFees;
 
         // Penampung
-        $totalDeposited = CourierDeposit::where('period_id', $period->id)->sum('net_amount');
+        $totalDeposited = CourierDeposit::where('period_id', $period->id)->sum('amount');
         $totalTransferred = AccountTransfer::where('period_id', $period->id)->sum('amount');
-        $penampungBalance = $period->opening_penampung + $totalDeposited - $totalTransferred;
+        $penampungBalance = $period->penampungBalance();
 
         // DO unpaid
         $unpaidDoValue = DeliveryOrder::where('period_id', $period->id)

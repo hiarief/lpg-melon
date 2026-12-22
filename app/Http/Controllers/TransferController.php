@@ -6,6 +6,7 @@ use App\Models\AccountTransfer;
 use App\Models\Courier;
 use App\Models\CourierDeposit;
 use App\Models\DeliveryOrder;
+use App\Models\PenampungWithdrawal;
 use App\Models\Period;
 use App\Models\Saving;
 use Carbon\Carbon;
@@ -34,6 +35,8 @@ class TransferController extends Controller
             ->orderBy('transfer_date')
             ->get();
 
+        $withdrawals = $period->penampungWithdrawals()->orderBy('withdrawal_date')->get();
+
         // Unpaid DOs (period ini + sebelumnya)
         [$unpaidDOs, $prevUnpaidDOs, $allUnpaidDOs] = $this->resolveUnpaidDOs($period);
 
@@ -44,18 +47,18 @@ class TransferController extends Controller
         $totals = $this->calculateTotals($period, $deposits, $transfers, $totalPiutangDO);
 
         // Data untuk chart
-        $chartData = $this->buildChartData($deposits, $transfers, $period->opening_penampung, $period);
+        $chartData = $this->buildChartData($deposits, $transfers, $withdrawals, $period->opening_penampung, $period);
 
         // Indikator kesehatan
         $indicators = $this->buildIndicators($totals);
 
         // Mutasi / riwayat saldo
-        $balanceRows = $this->buildBalanceRows($period->opening_penampung, $deposits, $transfers);
+        $balanceRows = $this->buildBalanceRows($period->opening_penampung, $deposits, $transfers, $withdrawals);
 
         return view('transfer.index', array_merge(
             compact('period', 'periods', 'couriers', 'deposits', 'transfers','totalPiutangDO',
                     'unpaidDOs', 'prevUnpaidDOs', 'allUnpaidDOs',
-                    'balanceRows', 'chartData', 'indicators'),
+                    'balanceRows', 'chartData', 'indicators', 'withdrawals'),
             $totals
         ));
     }
@@ -99,6 +102,10 @@ class TransferController extends Controller
         $period = Period::findOrFail($data['period_id']);
         abort_if($period->status === 'closed', 422, 'Periode sudah ditutup.');
 
+        if ($data['alloc_mode'] === 'manual') {
+            DeliveryOrder::validateAllocations($data['do_allocations'] ?? [], (int) $data['amount'], $period);
+        }
+
         DB::transaction(function () use ($data) {
             $transfer = AccountTransfer::create([
                 'period_id'        => $data['period_id'],
@@ -129,6 +136,32 @@ class TransferController extends Controller
         });
 
         return back()->with('success', 'Transfer disimpan & status DO otomatis diperbarui.');
+    }
+
+    public function storeWithdrawal(Request $request)
+    {
+        $period = Period::findOrFail($request->period_id);
+        abort_if($period->status === 'closed', 403, 'Periode sudah ditutup.');
+
+        $awal = Carbon::create($period->year, $period->month, 1);
+
+        $data = $request->validate([
+            'withdrawal_date' => ['required', 'date', 'after_or_equal:'.$awal->toDateString(), 'before_or_equal:'.$awal->copy()->endOfMonth()->toDateString()],
+            'amount'          => 'required|integer|min:1',
+            'notes'           => 'required|string|max:255',
+        ]);
+
+        $period->penampungWithdrawals()->create($data);
+
+        return back()->with('success', 'Pemakaian penampung dicatat.');
+    }
+
+    public function destroyWithdrawal(PenampungWithdrawal $withdrawal)
+    {
+        abort_if($withdrawal->period->status === 'closed', 403, 'Periode sudah ditutup.');
+        $withdrawal->delete();
+
+        return back()->with('success', 'Catatan pemakaian penampung dihapus.');
     }
 
     public function destroyDeposit(CourierDeposit $deposit)
@@ -167,13 +200,7 @@ class TransferController extends Controller
         $remaining = $amount;
         $doEquivQty = 0;
 
-        $doList = DeliveryOrder::with('outlet')
-            ->whereHas('period', fn($q) => $q->where('id', '<=', $periodId))
-            ->whereIn('payment_status', ['unpaid', 'partial'])
-            ->orderByRaw("CASE WHEN notes LIKE '%Carry-over%' THEN 0 ELSE 1 END")
-            ->orderBy('do_date')
-            ->orderBy('id')
-            ->get();
+        $doList = DeliveryOrder::payableFor(Period::findOrFail($periodId));
 
         foreach ($doList as $do) {
             if ($remaining <= 0) break;
@@ -223,47 +250,12 @@ class TransferController extends Controller
      */
     private function resolveUnpaidDOs(Period $period): array
     {
-        // DO reguler bulan ini (bukan carry-over)
-        $unpaidDOs = DeliveryOrder::with('outlet')
-            ->where('period_id', $period->id)
-            ->where(fn ($q) => $q->whereNull('notes')->orWhere('notes', 'not like', '%Carry-over%'))
-            ->whereIn('payment_status', ['unpaid', 'partial'])
-            ->orderBy('do_date')
-            ->get();
+        $allUnpaidDOs = DeliveryOrder::payableFor($period);
 
-        // DO carry-over di periode ini = wakil sisa piutang periode lalu
-        $carryoverDOs = DeliveryOrder::with(['outlet', 'period'])
-            ->where('period_id', $period->id)
-            ->where('notes', 'like', '%Carry-over%')
-            ->whereIn('payment_status', ['unpaid', 'partial'])
-            ->orderBy('do_date')
-            ->get();
+        [$currentDOs, $prevUnpaidDOs] = $allUnpaidDOs->partition(fn ($d) => (int) $d->period_id === $period->id);
+        $unpaidDOs = $currentDOs->reject(fn ($d) => str_contains($d->notes ?? '', 'Carry-over'));
 
-        // Outlet yang piutangnya sudah diwakili oleh carry-over DO
-        $carriedOverOutletIds = $carryoverDOs->pluck('outlet_id')->unique();
-
-        // DO periode sebelumnya: hanya yang outlet-nya BELUM di-carry-over
-        [$prevMonth, $prevYear] = $period->month === 1
-            ? [12, $period->year - 1]
-            : [$period->month - 1, $period->year];
-        $prevPeriod = Period::where('year', $prevYear)->where('month', $prevMonth)->first();
-
-        $prevUnpaidDOs = collect();
-        if ($prevPeriod) {
-            $prevUnpaidDOs = DeliveryOrder::with(['outlet', 'period'])
-                ->where('period_id', $prevPeriod->id)
-                ->whereIn('payment_status', ['unpaid', 'partial'])
-                ->whereNotIn('outlet_id', $carriedOverOutletIds)
-                ->orderBy('do_date')
-                ->get();
-        }
-
-        // Gabungan: prev (belum di-carry-over) → carry-over → reguler bulan ini
-        $allUnpaidDOs = $prevUnpaidDOs
-            ->concat($carryoverDOs)
-            ->concat($unpaidDOs);
-
-        return [$unpaidDOs, $prevUnpaidDOs, $allUnpaidDOs];
+        return [$unpaidDOs->values(), $prevUnpaidDOs->values(), $allUnpaidDOs];
     }
 
     /**
@@ -279,13 +271,11 @@ class TransferController extends Controller
         $totalTransferred   = $transfers->sum('amount');
         $totalTransferQty   = $transfers->sum('do_equivalent_qty');
         $totalSurplus       = $transfers->sum('surplus');
-        // Penampung sekarang: opening + setoran masuk - transfer keluar - admin fee (jika admin keluar dari penampung)
-        // Penampung sekarang: opening + setoran masuk - transfer keluar - admin fee - surplus (tabungan)
-        $penampungNow       = $period->opening_penampung + $totalDeposited - $totalTransferred - $totalSurplus;
+        $penampungNow       = $period->penampungBalance();
 
         // Utilisasi: seberapa besar dari penampung sudah tersalurkan
         $utilisasiBar = ($period->opening_penampung + $totalDeposited) > 0
-            ? min(round(($totalTransferred + $totalAdmin) / ($period->opening_penampung + $totalDeposited) * 100), 100)
+            ? min(round($totalTransferred / ($period->opening_penampung + $totalDeposited) * 100), 100)
             : 0;
 
         return compact(
@@ -299,7 +289,7 @@ class TransferController extends Controller
      * Bangun data tren harian dan komposisi per kurir untuk chart.
      * Mengembalikan satu array $chartData yang siap di-json_encode di Blade.
      */
-    private function buildChartData(Collection $deposits, Collection $transfers, int $openingBalance, Period $period): array
+    private function buildChartData(Collection $deposits, Collection $transfers, Collection $withdrawals, int $openingBalance, Period $period): array
     {
         $daysInMonth = Carbon::create($period->year, $period->month)->daysInMonth;
 
@@ -318,6 +308,12 @@ class TransferController extends Controller
             $tfByDay[$day] = ($tfByDay[$day] ?? 0) + $t->amount;
         }
 
+        $outByDay = [];
+        foreach ($withdrawals as $w) {
+            $day = $w->withdrawal_date->day;
+            $outByDay[$day] = ($outByDay[$day] ?? 0) + $w->amount;
+        }
+
         // Hanya hari yang ada aktivitas
         $trendLabels = $trendDep = $trendTf = $trendAdmin = $trendSaldo = [];
         $saldoRun = $openingBalance;
@@ -326,8 +322,9 @@ class TransferController extends Controller
             $dep = $depByDay[$d] ?? 0;
             $tf  = $tfByDay[$d]  ?? 0;
             $admin = $adminByDay[$d] ?? 0;
-            if ($dep > 0 || $tf > 0 || $admin > 0) {
-                $saldoRun += $dep - $tf - $admin;
+            $out = $outByDay[$d] ?? 0;
+            if ($dep > 0 || $tf > 0 || $admin > 0 || $out > 0) {
+                $saldoRun += $dep - $tf - $out;
                 $trendLabels[]  = $d;
                 $trendDep[]     = $dep;
                 $trendTf[]      = $tf;
@@ -382,7 +379,7 @@ class TransferController extends Controller
      * Hasilkan baris mutasi rekening penampung berurutan berdasarkan tanggal,
      * dengan kolom saldo berjalan.
      */
-    private function buildBalanceRows(int $opening, Collection $deposits, Collection $transfers): array
+    private function buildBalanceRows(int $opening, Collection $deposits, Collection $transfers, Collection $withdrawals): array
     {
         $events = collect();
 
@@ -401,6 +398,15 @@ class TransferController extends Controller
                 'type'   => 'out',
                 'amount' => $t->amount,
                 'desc'   => 'Transfer ke Rek Utama',
+            ]);
+        }
+
+        foreach ($withdrawals as $w) {
+            $events->push([
+                'date'   => $w->withdrawal_date,
+                'type'   => 'out',
+                'amount' => $w->amount,
+                'desc'   => 'Pemakaian: ' . $w->notes,
             ]);
         }
 
